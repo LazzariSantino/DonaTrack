@@ -9,6 +9,13 @@ Sistemas de Información, UTN FRBA, grupo 14). Arquitectura distribuida en servi
 Boot, con una biblioteca compartida y un front con renderizado del lado del servidor, en un
 reactor de Maven multi-módulo.
 
+## Mi parte (Santino Lázzari)
+
+- **Notificaciones:** el servicio de SMS y WhatsApp con Twilio.
+- **Matchmaking:** los algoritmos de asignación entre donaciones y necesidades.
+- **Integraciones:** el servicio de incentivos y el planificador de rutas externo; la difusión de insignias con n8n y el ranking mensual con desempate.
+- **Observabilidad:** métricas con Prometheus, trazas con Tempo y logs con Loki, conectados en dashboards de Grafana (ver [Observabilidad](#observabilidad)).
+
 ---
 
 ## Requisitos previos
