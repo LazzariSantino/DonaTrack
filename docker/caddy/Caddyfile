@@ -1,0 +1,11 @@
+{$DOMINIO} {
+	encode gzip
+
+	handle /logistica-service/rutas/callback {
+		reverse_proxy api-gateway:8086
+	}
+
+	handle {
+		reverse_proxy front-server:8085
+	}
+}

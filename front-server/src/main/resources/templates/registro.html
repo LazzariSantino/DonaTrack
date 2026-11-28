@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: cabeza(${titulo}, 'Registrate en DonaTrack como persona donante o como entidad beneficiaria.', false, false)}"></head>
+<body class="page-form">
+<a class="skip" href="#contenido">Saltar al contenido principal</a>
+
+<header th:replace="~{layout/base :: cabeceraPublica}"></header>
+<div th:replace="~{layout/base :: avisoFlash}"></div>
+
+<main id="contenido">
+<div class="top">
+  <div class="wrap">
+    <h1 th:text="${sumarPerfil} ? 'Sumá un perfil a tu cuenta' : 'Creá tu cuenta en DonaTrack'">Creá tu cuenta en DonaTrack</h1>
+    <p th:text="${sumarPerfil} ? 'Cargá los datos del perfil nuevo. Vas a seguir entrando con tu mismo usuario y contraseña, y vas a poder pasar de un perfil al otro desde el menú.' : 'Registrate antes de llevar tu donación al depósito. Es gratis y te permite seguir el recorrido completo de lo que aportás.'">Registrate antes de llevar tu donación al depósito. Es gratis y te permite seguir el recorrido completo de lo que aportás.</p>
+  </div>
+</div>
+
+<div class="shell">
+  <div class="wrap">
+    <form class="fcard" id="form-registro" th:action="${sumarPerfil} ? @{/perfiles/nuevo} : @{/registro}" th:object="${registro}" method="post" novalidate
+          th:attr="data-modo=${sumarPerfil} ? 'perfil' : 'cuenta'">
+      <input type="hidden" th:field="*{rol}">
+      <input type="hidden" th:field="*{tipoPersona}">
+      <p class="aviso aviso-error" th:if="${error}" th:text="${error}" role="alert"></p>
+      <p class="aviso aviso-ok" th:if="${registroConGoogle != null}" role="status">Estás creando tu cuenta con Google (<b th:text="${registroConGoogle.correo()}">ana@gmail.com</b>). Completá los datos que faltan: al terminar, la cuenta queda vinculada y vas a poder entrar con Google. <a th:href="@{/registro/sin-google}">Registrarme sin Google</a></p>
+
+      <div class="roles" role="tablist" aria-label="Tipo de cuenta" th:hidden="${sumarPerfil != null and #lists.size(rolesParaSumar) < 2}">
+        <button type="button" class="role" id="rol-donante" role="tab" aria-selected="true" aria-controls="panel-registro">
+          <span class="ic" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 5.6 a5 5 0 0 0 -7.1 0 L12 7.3 l-1.7 -1.7 a5 5 0 0 0 -7.1 7.1 L12 21.4 l8.8 -8.7 a5 5 0 0 0 0 -7.1 Z"/></svg></span>
+          <span><b>Quiero donar</b><span class="sub">Persona humana o jurídica que aporta donaciones.</span></span>
+        </button>
+        <button type="button" class="role" id="rol-entidad" role="tab" aria-selected="false" aria-controls="panel-registro">
+          <span class="ic" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21 h18"/><path d="M5 21 V8 l7 -5 l7 5 v13"/><path d="M10 21 v-6 h4 v6"/></svg></span>
+          <span><b>Soy una entidad beneficiaria</b><span class="sub">Organización sin fines de lucro que recibe donaciones.</span></span>
+        </button>
+      </div>
+
+      <div class="fbody" id="panel-registro" role="tabpanel">
+
+        <div class="seg" id="seg-persona" role="tablist" aria-label="Tipo de persona donante">
+          <button type="button" id="tipo-humana" role="tab" aria-selected="true">Persona humana</button>
+          <button type="button" id="tipo-juridica" role="tab" aria-selected="false">Persona jurídica</button>
+        </div>
+
+        <section class="fstep">
+          <div class="step-h">
+            <span class="step-n" data-step="1">1</span>
+            <h2 id="titulo-datos">Información personal</h2>
+          </div>
+
+          <div class="grid" data-vista="humana">
+            <div class="f">
+              <label for="nombre">Nombre <span class="req" aria-hidden="true">*</span></label>
+              <input id="nombre" th:field="*{nombre}" th:errorclass="invalido" type="text" autocomplete="given-name" placeholder="Juan" required>
+            <small class="f-error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}">Revisá este dato</small>
+            </div>
+            <div class="f">
+              <label for="apellido">Apellido <span class="req" aria-hidden="true">*</span></label>
+              <input id="apellido" th:field="*{apellido}" th:errorclass="invalido" type="text" autocomplete="family-name" placeholder="Pérez" required>
+            <small class="f-error" th:if="${#fields.hasErrors('apellido')}" th:errors="*{apellido}">Revisá este dato</small>
+            </div>
+            <div class="f">
+              <label for="documento">Número de documento <span class="req" aria-hidden="true">*</span></label>
+              <input id="documento" th:field="*{documento}" th:errorclass="invalido" type="text" inputmode="numeric" placeholder="40.123.456" required>
+            <small class="f-error" th:if="${#fields.hasErrors('documento')}" th:errors="*{documento}">Revisá este dato</small>
+            </div>
+            <div class="f">
+              <label for="fechaDeNacimiento">Fecha de nacimiento <span class="req" aria-hidden="true">*</span></label>
+              <input id="fechaDeNacimiento" th:field="*{fechaDeNacimiento}" th:errorclass="invalido" type="date" autocomplete="bday" th:attr="min=${registro.nacimientoMasAntiguo()},max=${registro.nacimientoMasReciente()}" required>
+            <small class="f-error" th:if="${#fields.hasErrors('fechaDeNacimiento')}" th:errors="*{fechaDeNacimiento}">Revisá este dato</small>
+            </div>
+            <div class="f">
+              <label for="genero">Género <span class="req" aria-hidden="true">*</span></label>
+              <select id="genero" th:field="*{genero}" th:errorclass="invalido" required>
+                <option value="">Seleccioná una opción</option>
+                <option th:each="o : ${generos}" th:value="${o.codigo()}" th:text="${o.etiqueta()}">Opción</option>
+              </select>
+            <small class="f-error" th:if="${#fields.hasErrors('genero')}" th:errors="*{genero}">Revisá este dato</small>
+            </div>
+            <div class="f">
+              <label for="direccion">Calle y número <span class="req" aria-hidden="true">*</span></label>
+              <input id="direccion" th:field="*{direccion}" th:errorclass="invalido" type="text" autocomplete="address-line1" placeholder="Av. Medrano 951" required>
+            <small class="f-error" th:if="${#fields.hasErrors('direccion')}" th:errors="*{direccion}">Revisá este dato</small>
+            </div>
+            <div class="f">
+              <label for="provincia-donante">Provincia <span class="req" aria-hidden="true">*</span></label>
+              <select id="provincia-donante" th:field="*{provinciaDonante}" th:errorclass="invalido" autocomplete="address-level1" data-localidades="localidad-donante" th:attr="data-url=@{/datos/localidades.json}" required>
+                <option value="">Elegí la provincia</option>
+                <option th:each="p : ${@ubicaciones.provincias()}" th:value="${p}" th:text="${p}">Ciudad Autónoma de Buenos Aires</option>
+              </select>
+            <small class="f-error" th:if="${#fields.hasErrors('provinciaDonante')}" th:errors="*{provinciaDonante}">Revisá este dato</small>
+            </div>
+            <div class="f">
+              <label for="localidad-donante">Localidad <span class="req" aria-hidden="true">*</span></label>
+              <select id="localidad-donante" th:field="*{localidadDonante}" th:errorclass="invalido" autocomplete="address-level2" required>
+                <option value="">Elegí la localidad</option>
+                <option th:each="l : ${@ubicaciones.localidadesDe(registro.provinciaDonante)}" th:value="${l}" th:text="${l}">Almagro</option>
+              </select>
+            <small class="f-error" th:if="${#fields.hasErrors('localidadDonante')}" th:errors="*{localidadDonante}">Revisá este dato</small>
+            </div>
+            <div class="f">
+              <label for="cp-donante">Código postal <span class="req" aria-hidden="true">*</span></label>
+              <input id="cp-donante" th:field="*{codigoPostalDonante}" th:errorclass="invalido" type="text" autocomplete="postal-code" placeholder="C1179" required>
+            <small class="f-error" th:if="${#fields.hasErrors('codigoPostalDonante')}" th:errors="*{codigoPostalDonante}">Revisá este dato</small>
+            </div>
+          </div>
+
+          <div class="grid" data-vista="juridica" hidden>
+            <div class="f full">
+              <label for="razon-social">Razón social <span class="req" aria-hidden="true">*</span></label>
+              <input id="razon-social" th:field="*{razonSocial}" th:errorclass="invalido" type="text" autocomplete="organization" placeholder="Distribuidora del Sur S.A." required>
+            <small class="f-error" th:if="${#fields.hasErrors('razonSocial')}" th:errors="*{razonSocial}">Revisá este dato</small>
+            </div>
+            <div class="f">
+              <label for="tipo-org">Tipo de organización <span class="req" aria-hidden="true">*</span></label>
+              <select id="tipo-org" th:field="*{tipoOrganizacion}" th:errorclass="invalido" required>
+                <option value="">Seleccioná una opción</option>
+                <option th:each="o : ${tiposDeOrganizacion}" th:value="${o.codigo()}" th:text="${o.etiqueta()}">Opción</option>
+              </select>
+            <small class="f-error" th:if="${#fields.hasErrors('tipoOrganizacion')}" th:errors="*{tipoOrganizacion}">Revisá este dato</small>
+            </div>
+            <div class="f">
+              <label for="rubro">Rubro <span class="req" aria-hidden="true">*</span></label>
+              <input id="rubro" th:field="*{rubro}" th:errorclass="invalido" type="text" placeholder="Alimentación, indumentaria, logística…" required>
+            <small class="f-error" th:if="${#fields.hasErrors('rubro')}" th:errors="*{rubro}">Revisá este dato</small>
+            </div>
+            <div class="f">
+              <label for="cuit">CUIT <span class="req" aria-hidden="true">*</span></label>
+              <input id="cuit" th:field="*{cuit}" th:errorclass="invalido" type="text" inputmode="numeric" placeholder="30-71234567-1" required>
+            <small class="f-error" th:if="${#fields.hasErrors('cuit')}" th:errors="*{cuit}">Revisá este dato</small>
+            </div>
+          </div>
+
+          <div class="grid" data-vista="entidad" hidden>
+            <div class="f full">
+              <label for="razon-entidad">Razón social <span class="req" aria-hidden="true">*</span></label>
+              <input id="razon-entidad" th:field="*{razonSocialEntidad}" th:errorclass="invalido" type="text" autocomplete="organization" placeholder="Comedor comunitario" required>
+            <small class="f-error" th:if="${#fields.hasErrors('razonSocialEntidad')}" th:errors="*{razonSocialEntidad}">Revisá este dato</small>
+            </div>
+            <div class="f">
+              <label for="tipo-entidad">Tipo de entidad <span class="req" aria-hidden="true">*</span></label>
+              <select id="tipo-entidad" th:field="*{tipoEntidad}" th:errorclass="invalido" required>
+                <option value="">Seleccioná una opción</option>
+                <option th:each="o : ${tiposDeEntidad}" th:value="${o.codigo()}" th:text="${o.etiqueta()}">Opción</option>
+              </select>
+            <small class="f-error" th:if="${#fields.hasErrors('tipoEntidad')}" th:errors="*{tipoEntidad}">Revisá este dato</small>
+            </div>
+            <div class="f">
+              <label for="calle">Calle y número <span class="req" aria-hidden="true">*</span></label>
+              <input id="calle" th:field="*{calle}" th:errorclass="invalido" type="text" autocomplete="address-line1" placeholder="Av. Amancio Alcorta 2340" required>
+            <small class="f-error" th:if="${#fields.hasErrors('calle')}" th:errors="*{calle}">Revisá este dato</small>
+            </div>
+            <div class="f">
+              <label for="piso">Piso / Depto. <span class="opt-inline opcional">(opcional)</span></label>
+              <input id="piso" th:field="*{piso}" th:errorclass="invalido" type="text" autocomplete="address-line2" placeholder="PB &quot;A&quot;">
+            <small class="f-error" th:if="${#fields.hasErrors('piso')}" th:errors="*{piso}">Revisá este dato</small>
+            </div>
+            <div class="f">
+              <label for="provincia">Provincia <span class="req" aria-hidden="true">*</span></label>
+              <select id="provincia" th:field="*{provincia}" th:errorclass="invalido" autocomplete="address-level1" data-localidades="localidad" th:attr="data-url=@{/datos/localidades.json}" required>
+                <option value="">Elegí la provincia</option>
+                <option th:each="p : ${@ubicaciones.provincias()}" th:value="${p}" th:text="${p}">Ciudad Autónoma de Buenos Aires</option>
+              </select>
+            <small class="f-error" th:if="${#fields.hasErrors('provincia')}" th:errors="*{provincia}">Revisá este dato</small>
+            </div>
+            <div class="f">
+              <label for="localidad">Localidad <span class="req" aria-hidden="true">*</span></label>
+              <select id="localidad" th:field="*{localidad}" th:errorclass="invalido" autocomplete="address-level2" required>
+                <option value="">Elegí la localidad</option>
+                <option th:each="l : ${@ubicaciones.localidadesDe(registro.provincia)}" th:value="${l}" th:text="${l}">Almagro</option>
+              </select>
+            <small class="f-error" th:if="${#fields.hasErrors('localidad')}" th:errors="*{localidad}">Revisá este dato</small>
+            </div>
+            <div class="f">
+              <label for="cp">Código postal <span class="req" aria-hidden="true">*</span></label>
+              <input id="cp" th:field="*{codigoPostal}" th:errorclass="invalido" type="text" autocomplete="postal-code" placeholder="C1276" required>
+            <small class="f-error" th:if="${#fields.hasErrors('codigoPostal')}" th:errors="*{codigoPostal}">Revisá este dato</small>
+            </div>
+            <div class="f">
+              <label for="tel-entidad">Teléfono de la entidad <span class="req" aria-hidden="true">*</span></label>
+              <input id="tel-entidad" autocomplete="tel" th:field="*{telefonoEntidad}" th:errorclass="invalido" type="tel" placeholder="+54 11 4300-0000" required>
+            <small class="f-error" th:if="${#fields.hasErrors('telefonoEntidad')}" th:errors="*{telefonoEntidad}">Revisá este dato</small>
+            </div>
+            <div class="f">
+              <label for="canal-entidad">Avisos a ese teléfono por <span class="req" aria-hidden="true">*</span></label>
+              <select id="canal-entidad" th:field="*{canalTelefonoEntidad}" th:errorclass="invalido">
+                <option value="WHATSAPP">WhatsApp</option>
+                <option value="SMS">SMS</option>
+              </select>
+            <small class="f-error" th:if="${#fields.hasErrors('canalTelefonoEntidad')}" th:errors="*{canalTelefonoEntidad}">Revisá este dato</small>
+            </div>
+          </div>
+        </section>
+
+        <section class="fstep" data-vista="donante">
+          <div class="step-h">
+            <span class="step-n" data-step="contacto">2</span>
+            <h2 id="titulo-contacto">Medios de contacto</h2>
+          </div>
+          <input type="hidden" id="medio-predeterminado" th:field="*{medioPredeterminado}">
+          <p class="hint hint-encabezado" id="hint-contacto">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8 v5"/><path d="M12 16 h.01"/></svg>
+            El correo electrónico es obligatorio. Elegí cuál va a ser tu medio predeterminado para recibir notificaciones del sistema.
+          </p>
+
+          <div class="medio">
+            <span class="mi" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7 L12 13 L20.5 7"/></svg></span>
+            <span class="mf">
+              <label for="email"><b>Correo electrónico <span class="req" aria-hidden="true">*</span></b></label>
+              <input id="email" th:field="*{email}" th:errorclass="invalido" type="email" autocomplete="email" placeholder="juanperez@gmail.com" required>
+            <small class="f-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Revisá este dato</small>
+            </span>
+            <button type="button" class="pref" data-pref="email" data-medio-donante role="radio" aria-checked="true" th:attr="aria-checked=${registro.medioPredeterminado == 'email'}" aria-label="Usar correo electrónico como medio predeterminado">
+              <span class="rd" aria-hidden="true"></span>Predeterminado
+            </button>
+          </div>
+
+          <div class="medio" data-medio-donante>
+            <span class="mi" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9 v3 a2 2 0 0 1 -2.2 2 A19.8 19.8 0 0 1 3.1 4.2 A2 2 0 0 1 5.1 2 h3 a2 2 0 0 1 2 1.7 c.1 1.1 .4 2.2 .7 3.2 a2 2 0 0 1 -.5 2.1 L8.9 10.5 a16 16 0 0 0 4.6 4.6 l1.5 -1.4 a2 2 0 0 1 2.1 -.5 c1 .4 2.1 .6 3.2 .7 a2 2 0 0 1 1.7 2 Z"/></svg></span>
+            <span class="mf">
+              <label for="telefono"><b>Teléfono — notificaciones por SMS <span class="soft">(opcional)</span></b></label>
+              <input id="telefono" th:field="*{telefono}" th:errorclass="invalido" type="tel" autocomplete="tel" placeholder="+54 11 5555-5555">
+            <small class="f-error" th:if="${#fields.hasErrors('telefono')}" th:errors="*{telefono}">Revisá este dato</small>
+            </span>
+            <button type="button" class="pref" data-pref="telefono" role="radio" aria-checked="false" th:attr="aria-checked=${registro.medioPredeterminado == 'telefono'}" aria-label="Usar teléfono como medio predeterminado">
+              <span class="rd" aria-hidden="true"></span>Predeterminado
+            </button>
+          </div>
+
+          <div class="medio" data-medio-donante>
+            <span class="mi" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21 l1.7 -5 a8.5 8.5 0 1 1 3.3 3.2 Z"/><path d="M9 10 c.6 2 2.2 3.6 4.2 4.2"/></svg></span>
+            <span class="mf">
+              <label for="whatsapp"><b>WhatsApp — mensajes por la app <span class="soft">(opcional)</span></b></label>
+              <input id="whatsapp" th:field="*{whatsapp}" th:errorclass="invalido" type="tel" autocomplete="tel" placeholder="+54 9 11 5555-5555">
+            <small class="f-error" th:if="${#fields.hasErrors('whatsapp')}" th:errors="*{whatsapp}">Revisá este dato</small>
+            </span>
+            <button type="button" class="pref" data-pref="whatsapp" role="radio" aria-checked="false" th:attr="aria-checked=${registro.medioPredeterminado == 'whatsapp'}" aria-label="Usar WhatsApp como medio predeterminado">
+              <span class="rd" aria-hidden="true"></span>Predeterminado
+            </button>
+          </div>
+        </section>
+
+        <section class="fstep" data-vista="representantes" hidden>
+          <div class="step-h">
+            <span class="step-n" data-step="reps">2</span>
+            <h2 id="titulo-reps">Personas representantes</h2>
+          </div>
+          <p class="hint hint-encabezado" id="hint-reps">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8 v5"/><path d="M12 16 h.01"/></svg>
+            Son quienes van a poder operar en nombre de la organización. Cada una necesita su correo electrónico. Podés sumar más después.
+          </p>
+
+          <div id="lista-reps" th:attr="data-siguiente=${#lists.size(registro.representantes)}">
+            <th:block th:each="r, i : *{representantes}">
+            <div class="rep rep-nuevo">
+              <span class="av" aria-hidden="true">+</span>
+              <span class="campos-rep">
+                <label class="sr-only" th:for="|rep-nombre-${i.index}|">Nombre del representante</label>
+                <input th:id="|rep-nombre-${i.index}|" th:field="*{representantes[__${i.index}__].nombre}" th:errorclass="invalido" data-dato-juridica type="text" placeholder="Nombre" autocomplete="off">
+                <label class="sr-only" th:for="|rep-apellido-${i.index}|">Apellido del representante</label>
+                <input th:id="|rep-apellido-${i.index}|" th:field="*{representantes[__${i.index}__].apellido}" th:errorclass="invalido" data-dato-juridica type="text" placeholder="Apellido" autocomplete="off">
+                <label class="sr-only" th:for="|rep-mail-${i.index}|">Correo del representante</label>
+                <input th:id="|rep-mail-${i.index}|" th:field="*{representantes[__${i.index}__].email}" th:errorclass="invalido" type="email" placeholder="Correo electrónico" autocomplete="off">
+              </span>
+              <button type="button" class="x" aria-label="Quitar este representante">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18"/></svg>
+              </button>
+            </div>
+            <small class="f-error" th:if="${#fields.hasErrors('representantes[__${i.index}__].*')}" th:text="${#strings.listJoin(#fields.errors('representantes[__${i.index}__].*'), ' · ')}">Revisá este dato</small>
+            </th:block>
+          </div>
+
+          <button type="button" class="add" id="add-rep">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5 v14 M5 12 h14"/></svg>
+            Agregar representante
+          </button>
+        </section>
+
+        <section class="fstep" th:unless="${sumarPerfil}">
+          <div class="step-h">
+            <span class="step-n" data-step="acceso">3</span>
+            <h2>Datos de acceso</h2>
+          </div>
+          <div class="grid">
+            <div class="f">
+              <label for="usuario">Nombre de usuario <span class="req" aria-hidden="true">*</span></label>
+              <input id="usuario" th:field="*{usuario}" th:errorclass="invalido" type="text" autocomplete="username" placeholder="juanperez" required>
+              <small class="f-error" th:if="${#fields.hasErrors('usuario')}" th:errors="*{usuario}">Revisá este dato</small>
+              <small class="hint">Con este nombre vas a iniciar sesión.</small>
+            </div>
+            <div class="f">
+              <label for="password">Contraseña <span class="req" aria-hidden="true">*</span></label>
+              <input id="password" th:field="*{password}" th:errorclass="invalido" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" required minlength="8">
+            <small class="f-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">Revisá este dato</small>
+            </div>
+            <div class="f">
+              <label for="password2">Confirmar contraseña <span class="req" aria-hidden="true">*</span></label>
+              <input id="password2" th:field="*{password2}" th:errorclass="invalido" type="password" autocomplete="new-password" placeholder="Repetí la contraseña" required minlength="8">
+            <small class="f-error" th:if="${#fields.hasErrors('password2')}" th:errors="*{password2}">Revisá este dato</small>
+            </div>
+          </div>
+
+          <div class="terms">
+            <input type="hidden" id="acepta-terminos" th:field="*{aceptaTerminos}">
+            <button type="button" class="cb" id="acepto" role="checkbox" aria-checked="false" aria-labelledby="terms-text"
+                    data-campo="acepta-terminos" th:attr="aria-checked=${registro.aceptaTerminos}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 L9 17 L4 12"/></svg>
+            </button>
+            <p id="terms-text">Acepto los <a th:href="@{/legales#terminos}" target="_blank" rel="noopener">términos y condiciones</a> y la <a th:href="@{/legales#privacidad}" target="_blank" rel="noopener">política de privacidad</a> de DonaTrack.</p>
+          </div>
+          <small class="f-error" th:if="${#fields.hasErrors('aceptaTerminos')}" th:errors="*{aceptaTerminos}">Tenés que aceptar los términos para crear la cuenta</small>
+        </section>
+
+        <div class="fform-foot">
+          <span class="alt" th:unless="${sumarPerfil}">¿Ya tenés cuenta? <a th:href="@{/login}">Iniciá sesión</a> y sumá este perfil desde el menú de tu cuenta.</span>
+          <span class="alt" th:if="${sumarPerfil}"><a th:href="@{/panel}">Volver a mi panel</a></span>
+          <button type="submit" class="btn b-coral" id="submit-registro">
+            <span id="submit-label">Registrar donante</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12 h13"/><path d="M13 6 l6 6 l-6 6"/></svg>
+          </button>
+        </div>
+
+      </div>
+    </form>
+  </div>
+</div>
+</main>
+
+<footer th:replace="~{layout/base :: pieMinimo}"></footer>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

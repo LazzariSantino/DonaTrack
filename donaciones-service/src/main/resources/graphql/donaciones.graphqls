@@ -1,0 +1,117 @@
+# Consulta de donaciones con filtros dinámicos y selección de campos.
+# Endpoint: POST /donaciones-service/graphql (con el mismo token JWT que la API REST).
+# Sólo lectura: las altas y los cambios de estado siguen por REST.
+
+type Query {
+    "Página de donaciones que cumplen el filtro. pagina empieza en 0; tamanio va de 1 a 100."
+    donaciones(filtro: FiltroDonaciones, pagina: Int = 0, tamanio: Int = 20,
+               orden: OrdenDonaciones = MAS_NUEVAS): PaginaDonaciones!
+
+    donacion(id: ID!): Donacion
+}
+
+"Todos los criterios son opcionales y se combinan con Y; dentro de una lista, con O."
+input FiltroDonaciones {
+    estado: EstadoDonacion
+    "Donaciones cuyo estado actual sea cualquiera de estos. Si también viene estado, se suman."
+    estados: [EstadoDonacion!]
+    categorias: [String!]
+    subcategorias: [String!]
+    asignada: Boolean
+    ids: [ID!]
+    "Código (DON-12 o 12) o parte del nombre del donante."
+    texto: String
+    donanteId: ID
+    entidadId: ID
+    "Fecha de alta desde este día inclusive (2026-11-01)."
+    altaDesde: String
+    "Fecha de alta hasta este día inclusive (2026-11-30)."
+    altaHasta: String
+}
+
+enum OrdenDonaciones {
+    MAS_NUEVAS
+    MAS_VIEJAS
+    VENCEN_ANTES
+}
+
+enum EstadoDonacion {
+    EN_DEPOSITO
+    ASIGNACION_REALIZADA
+    LISTA_PARA_ENTREGAR
+    EN_TRASLADO
+    ENTREGADA
+    ENTREGA_FALLIDA
+    VENCIDA
+}
+
+enum EstadoBien {
+    NUEVO
+    USADO
+}
+
+type PaginaDonaciones {
+    contenido: [Donacion!]!
+    pagina: Int!
+    tamanio: Int!
+    totalElementos: Int!
+    totalPaginas: Int!
+    primera: Boolean!
+    ultima: Boolean!
+}
+
+"Las fechas van en formato ISO 8601 (2026-11-20, 2026-11-20T10:15:30)."
+type Donacion {
+    id: ID!
+    codigo: String!
+    descripcion: String
+    estado: EstadoDonacion!
+    estadoFisico: EstadoBien
+    fechaVencimiento: String
+    fechaDeAlta: String
+    fechaUltimoEstado: String
+    categoria: Categoria!
+    subcategoria: Subcategoria!
+    bienes: [BienDonado!]!
+    donante: Donante!
+    "Se resuelve sólo si se pide, en una única consulta para toda la página."
+    entidadBeneficiaria: Entidad
+    historial: [RegistroDeEstado!]!
+}
+
+type Categoria {
+    id: ID!
+    nombre: String!
+}
+
+type Subcategoria {
+    id: ID!
+    nombre: String!
+}
+
+type BienDonado {
+    descripcion: String
+    cantidad: Float!
+    unidad: String!
+    foto: String
+}
+
+type Donante {
+    id: ID!
+    nombre: String!
+}
+
+type Entidad {
+    id: ID!
+    razonSocial: String!
+}
+
+type RegistroDeEstado {
+    estado: EstadoDonacion!
+    fecha: String!
+    motivo: String
+    "Usuario que hizo el cambio. Sólo lo ven ADMIN y los servicios; vacío en los cambios automáticos."
+    responsable: String
+    "ADMIN, ENTIDAD, CHOFER, DONANTE, SERVICIO o SISTEMA (procesos automáticos)."
+    rolDelResponsable: String
+}

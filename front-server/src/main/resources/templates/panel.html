@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: cabeza('Mi cuenta — DonaTrack', 'Este es el resumen de lo que donaste y en qué anda cada envío.', true, false)}"></head>
+<body class="panel" data-perfil="donante">
+<a class="skip" href="#contenido">Saltar al contenido principal</a>
+
+<header th:replace="~{layout/base :: cabeceraDelPanel}"></header>
+<div th:replace="~{layout/base :: avisoFlash}"></div>
+
+<div class="panel-layout">
+  <nav th:replace="~{layout/base :: ladoDonante('inicio')}"></nav>
+
+  <main class="main-admin" id="contenido">
+    <nav class="crumbs" aria-label="Ruta">
+      <a th:href="@{/panel}">Inicio</a>
+      
+    </nav>
+    <div class="page-head">
+      <div><h1 th:text="'Hola, ' + ${#strings.substringBefore(perfilActivo.nombre() + ' ', ' ')}">Hola, Juan</h1><p>Este es el resumen de lo que donaste y en qué anda cada envío.</p></div>
+      
+    </div>
+
+    <div class="box" id="impacto">
+      <div class="box-h">
+        <div><h2>Mi impacto</h2><p class="sub">Lo que lograste con tus donaciones desde que te sumaste, y cómo venís donando mes a mes.</p></div>
+        <div class="right"><span class="pill p-ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 h10 v5 a5 5 0 0 1 -10 0 Z"/><path d="M7 5 H4 v2 a3 3 0 0 0 3 3"/><path d="M17 5 h3 v2 a3 3 0 0 1 -3 3"/><path d="M12 14 v3"/><path d="M8.5 21 h7"/><path d="M10 17 h4 l1 4 H9 Z"/></svg> <th:block th:text="${grafico.esteMes() == 1} ? '1 donación este mes' : ${grafico.esteMes()} + ' donaciones este mes'">5 donaciones este mes</th:block></span> <span class="pill p-info" th:if="${enCamino > 0}" th:text="${enCamino == 1} ? '1 en camino ahora' : ${enCamino} + ' en camino ahora'">2 en camino ahora</span></div>
+      </div>
+      <div class="box-b">
+        <div class="kpis">
+          <div class="kpi">
+            <span class="ic ic-sky" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8 L12 3 L21 8 L21 18 L12 22 L3 18 Z"/><path d="M3 8 L12 12 L21 8"/><path d="M12 12 L12 22"/></svg></span>
+            <b th:text="${total}">15</b><span>donaciones realizadas</span>
+          </div>
+          <div class="kpi">
+            <span class="ic ic-gold" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 8 h11 l2 12 H4.5 Z"/><path d="M9 8 V5.5 a3 3 0 0 1 6 0 V8"/></svg></span>
+            <b th:text="${#numbers.formatInteger(bienes, 1, 'POINT')}">987</b><span>bienes aportados</span>
+          </div>
+          <div class="kpi" id="kpi-organizaciones">
+            <span class="ic ic-teal" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20 a6.5 6.5 0 0 1 13 0"/><path d="M16 5.2 a3.2 3.2 0 0 1 0 5.6"/><path d="M18 14.5 a6.5 6.5 0 0 1 3.5 5.5"/></svg></span>
+            <th:block th:with="asistidas=${metricas != null and metricas.metricasAcumuladas() != null} ? ${metricas.metricasAcumuladas().cantidadEntidadesBeneficiariasAyudadasAcumuladas()} : null"><b th:text="${asistidas} ?: '—'">6</b><span th:text="${asistidas == 1} ? 'organización asistida' : 'organizaciones asistidas'">organizaciones asistidas</span></th:block>
+          </div>
+          <div class="kpi">
+            <span class="ic ic-coral" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 L9 17 L4 12"/></svg></span>
+            <b th:text="${entregadas}">7</b><span>entregas confirmadas</span>
+          </div>
+        </div>
+        <div class="gr-caja" id="grafico">
+<div class="gr-scroll">
+<svg viewBox="0 0 720 240" role="group" aria-label="Donaciones por mes en los últimos doce meses"><title>Donaciones realizadas por mes</title>
+<th:block th:each="guia : ${grafico.guias()}"><line class="gr-grid" x1="34" th:attr="y1=${guia.y()},y2=${guia.y()}" y1="206.0" x2="712" y2="206.0"/><text class="gr-eje" x="24" th:attr="y=${guia.yTexto()}" y="210.0" text-anchor="end" th:text="${guia.valor()}">0</text></th:block>
+<th:block th:each="barra : ${grafico.barras()}"><g class="gr-barra" data-mes="Sep" data-valor="1" data-bienes="80" tabindex="0" role="img" aria-label="Sep: 1 donaciones, 80 bienes" th:attr="data-mes=${barra.mes()},data-valor=${barra.cantidad()},data-bienes=${barra.bienes()},aria-label=${barra.descripcion()}"><rect th:unless="${barra.vacia()}" x="43.2" y="168.0" width="38.0" height="38.0" rx="4" fill="var(--teal)" th:attr="x=${barra.x()},y=${barra.y()},height=${barra.alto()}"/><rect th:if="${barra.vacia()}" x="43.2" y="202" width="38.0" height="4" rx="2" fill="var(--line-2)" th:attr="x=${barra.x()}"/><rect x="43.2" y="16" width="56" height="190" fill="transparent" transform="translate(-9 0)" th:attr="x=${barra.x()}"/></g><text class="gr-eje" x="62.2" y="228" text-anchor="middle" th:attr="x=${barra.xEtiqueta()}" th:text="${barra.mes()}">Sep</text></th:block>
+</svg>
+</div>
+          <div class="gr-tip" id="gr-tip" aria-hidden="true"></div>
+        </div>
+        <p class="gr-pie"><span class="muestra" aria-hidden="true"></span> Donaciones por mes, últimos doce meses · pasá el mouse, tocá o recorré las barras con Tab para ver el detalle</p>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-h"><h2>Últimos movimientos</h2><div class="right"><a class="btn-sm bs-ghost" th:href="@{/mis-donaciones}">Ver todas mis donaciones</a></div></div>
+      <div class="tabla-scroll">
+        <table class="tabla">
+          <thead><tr><th>ID</th><th>Bien donado</th><th>Estado</th><th>Entidad</th><th>Fecha</th></tr></thead>
+          <tbody>
+            <tr th:each="donacion : ${ultimas}">
+              <td class="id" th:text="${donacion.codigo()}">DON-1235</td>
+              <td th:text="${donacion.bienDonado()}">32 pupitres escolares</td>
+              <td><span class="pill" th:classappend="${donacion.claseDelChip()}" th:text="${donacion.estadoLegible()}">Entregada</span></td>
+              <td th:text="${donacion.entidadBeneficiaria()} ?: '—'">Escuela N° 14</td>
+              <td class="num" th:text="${donacion.fechaDeAlta != null} ? ${#temporals.format(donacion.fechaDeAlta, 'dd/MM/yyyy')} : '—'">12/08/2026</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(ultimas)}">
+              <td colspan="5">Todavía no cargaste ninguna donación.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/donante.js}"></script>
+<script th:src="@{/js/notificaciones.js}"></script>
+</body>
+</html>

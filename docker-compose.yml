@@ -1,0 +1,584 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: donatrack-mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:?Definí MONGO_USER en el archivo .env (ver .env.example)}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?Definí MONGO_PASSWORD en el archivo .env (ver .env.example)}
+    # Los puertos quedan atados a 127.0.0.1: se llega desde esta máquina para depurar, pero no
+    # desde la red. En producción no se publican (docker-compose.prod.yml).
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - donatrack
+
+  mysql:
+    image: mysql:8.4
+    container_name: donatrack-mysql
+    restart: unless-stopped
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      # Las claves sólo se aplican al crear el volumen: si ya existía con las anteriores,
+      # hay que recrearlo (docker compose down -v).
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Definí MYSQL_ROOT_PASSWORD en el archivo .env (ver .env.example)}
+      MYSQL_USER: username
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Definí MYSQL_PASSWORD en el archivo .env (ver .env.example)}
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\""]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    networks:
+      - donatrack
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: donatrack-rabbitmq
+    restart: unless-stopped
+    hostname: rabbitmq
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Definí RABBITMQ_USER en el archivo .env (ver .env.example)}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Definí RABBITMQ_PASSWORD en el archivo .env (ver .env.example)}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - donatrack
+
+  donaciones-service:
+    build:
+      context: .
+      dockerfile: donaciones-service/Dockerfile
+      args:
+        SERVICE_NAME: donaciones-service
+    container_name: donatrack-donaciones-service
+    # autoheal lo reinicia si su healthcheck queda en unhealthy.
+    labels:
+      autoheal: "true"
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:?Definí JWT_SECRET en el archivo .env (ver .env.example)}
+      MANAGEMENT_LOKI_URL: http://loki:3100/loki/api/v1/push
+      TRAZAS_ZIPKIN_HABILITADAS: "true"
+      TRAZAS_ZIPKIN_URL: http://tempo:9411/api/v2/spans
+      JAVA_TOOL_OPTIONS: -XX:+ExitOnOutOfMemoryError
+      INACTIVIDAD_CRON: ${INACTIVIDAD_CRON:-0 0 3 * * *}
+      MATCHMAKING_CRON: ${MATCHMAKING_CRON:-0 0 3 * * *}
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/donaciones_service?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: username
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:9080/actuator/health/liveness"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - donatrack
+
+  notificaciones-service:
+    build:
+      context: .
+      dockerfile: notificaciones-service/Dockerfile
+      args:
+        SERVICE_NAME: notificaciones-service
+    container_name: donatrack-notificaciones-service
+    # autoheal lo reinicia si su healthcheck queda en unhealthy.
+    labels:
+      autoheal: "true"
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      TRAZAS_ZIPKIN_HABILITADAS: "true"
+      TRAZAS_ZIPKIN_URL: http://tempo:9411/api/v2/spans
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:?Definí JWT_SECRET en el archivo .env (ver .env.example)}
+      MANAGEMENT_LOKI_URL: http://loki:3100/loki/api/v1/push
+      JAVA_TOOL_OPTIONS: -XX:+ExitOnOutOfMemoryError
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/notificaciones_service?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: username
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_WHATSAPP_FROM: ${TWILIO_WHATSAPP_FROM:-whatsapp:+14155238886}
+      TWILIO_SMS_FROM: ${TWILIO_SMS_FROM:-}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      NOTIFICACIONES_ENVIO_SIMULADO: ${NOTIFICACIONES_ENVIO_SIMULADO:-false}
+      NOTIFICACIONES_CORREOS_REALES: ${NOTIFICACIONES_CORREOS_REALES:-}
+      MAIL_FROM: ${MAIL_FROM:-DonaTrack <no-responder@donatrack.org.ar>}
+      ADMIN_CONTACTO_MEDIO: ${ADMIN_CONTACTO_MEDIO:-PLATAFORMA}
+      ADMIN_CONTACTO_DESTINATARIO: ${ADMIN_CONTACTO_DESTINATARIO:-Bandeja de administración}
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:9081/actuator/health/liveness"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - donatrack
+
+  incentivos-service:
+    build:
+      context: .
+      dockerfile: incentivos-service/Dockerfile
+      args:
+        SERVICE_NAME: incentivos-service
+    container_name: donatrack-incentivos-service
+    # autoheal lo reinicia si su healthcheck queda en unhealthy.
+    labels:
+      autoheal: "true"
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      TRAZAS_ZIPKIN_HABILITADAS: "true"
+      TRAZAS_ZIPKIN_URL: http://tempo:9411/api/v2/spans
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:?Definí JWT_SECRET en el archivo .env (ver .env.example)}
+      MANAGEMENT_LOKI_URL: http://loki:3100/loki/api/v1/push
+      JAVA_TOOL_OPTIONS: -XX:+ExitOnOutOfMemoryError
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/incentivos_service?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: username
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      N8N_WEBHOOK_URL: http://n8n:5678/webhook/insignia
+      # Para la demo se pueden acelerar los procesos programados (ver application.properties).
+      INCENTIVOS_RACHA_CRON: ${INCENTIVOS_RACHA_CRON:-1 0 0 1 * ?}
+      INCENTIVOS_RANKING_CRON: ${INCENTIVOS_RANKING_CRON:-0 5 0 1 * ?}
+      INCENTIVOS_SINCRONIZACION_CRON: ${INCENTIVOS_SINCRONIZACION_CRON:-0 0 */3 * * ?}
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:9082/actuator/health/liveness"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - donatrack
+
+  # Difusión de insignias: incentivos-service le avisa al webhook y el workflow publica la imagen
+  # de la insignia en Instagram con INSTAGRAM_ACCESS_TOKEN e INSTAGRAM_USER_ID. Se importa y activa al arrancar.
+  n8n:
+    image: n8nio/n8n:1.123.86
+    container_name: donatrack-n8n
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - n8n import:workflow --input=/workflows/difusion-insignias.json && n8n update:workflow --id=difusionInsignia --active=true && exec n8n start
+    environment:
+      INSTAGRAM_ACCESS_TOKEN: ${INSTAGRAM_ACCESS_TOKEN:-}
+      INSTAGRAM_USER_ID: ${INSTAGRAM_USER_ID:-}
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      N8N_SECURE_COOKIE: "false"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      GENERIC_TIMEZONE: America/Argentina/Buenos_Aires
+    ports:
+      - "127.0.0.1:5678:5678"
+    volumes:
+      - n8n-data:/home/node/.n8n
+      - ./docker/n8n:/workflows:ro
+    networks:
+      - donatrack
+
+  # Emulador de Azure Blob Storage: el depósito de las fotos en desarrollo. En producción el front
+  # apunta a la cuenta real con AZURE_STORAGE_CONNECTION_STRING.
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+    container_name: donatrack-azurite
+    restart: unless-stopped
+    command: ["azurite-blob", "--blobHost", "0.0.0.0", "--location", "/data", "--loose", "--skipApiVersionCheck"]
+    mem_limit: 256m
+    ports:
+      - "127.0.0.1:10000:10000"
+    volumes:
+      - azurite-data:/data
+    networks:
+      - donatrack
+
+  logistica-service:
+    build:
+      context: .
+      dockerfile: logistica-service/Dockerfile
+      args:
+        SERVICE_NAME: logistica-service
+    container_name: donatrack-logistica-service
+    # autoheal lo reinicia si su healthcheck queda en unhealthy.
+    labels:
+      autoheal: "true"
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      TRAZAS_ZIPKIN_HABILITADAS: "true"
+      TRAZAS_ZIPKIN_URL: http://tempo:9411/api/v2/spans
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:?Definí JWT_SECRET en el archivo .env (ver .env.example)}
+      MANAGEMENT_LOKI_URL: http://loki:3100/loki/api/v1/push
+      JAVA_TOOL_OPTIONS: -XX:+ExitOnOutOfMemoryError
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      MONGODB_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo:27017/?authSource=admin
+      API_RUTAS_MOCK_ENABLED: ${API_RUTAS_MOCK_ENABLED:-true}
+      API_RUTAS_MOCK_NO_ASIGNADAS: ${API_RUTAS_MOCK_NO_ASIGNADAS:-0}
+      API_RUTAS_BASE_URL: ${API_RUTAS_BASE_URL:-https://api-ddsi-route-generator.dds.apps.disilab.ar/api/v1}
+      API_RUTAS_API_KEY: ${API_RUTAS_API_KEY:-default-api-key}
+      API_RUTAS_CLIENT_SECRET: ${API_RUTAS_CLIENT_SECRET:?Definí API_RUTAS_CLIENT_SECRET en el archivo .env (ver .env.example)}
+      API_RUTAS_CALLBACK_URL: ${API_RUTAS_CALLBACK_URL:-}
+      API_RUTAS_CRON: ${API_RUTAS_CRON:-0 0 4 * * *}
+      API_RUTAS_CRON_ZONA: ${API_RUTAS_CRON_ZONA:-America/Argentina/Buenos_Aires}
+      API_RUTAS_JORNADAS: ${API_RUTAS_JORNADAS:-3}
+      API_RUTAS_REINTENTOS_NO_ASIGNADAS: ${API_RUTAS_REINTENTOS_NO_ASIGNADAS:-1}
+      API_RUTAS_POLLING: ${API_RUTAS_POLLING:-true}
+      API_RUTAS_POLLING_MS: ${API_RUTAS_POLLING_MS:-60000}
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:9083/actuator/health/liveness"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - donatrack
+
+  gps-simulador:
+    build:
+      context: gps-simulador
+    container_name: donatrack-gps-simulador
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      api-gateway:
+        condition: service_healthy
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      GATEWAY_URL: http://api-gateway:8086
+      JWT_SECRET: ${JWT_SECRET:?Definí JWT_SECRET en el archivo .env (ver .env.example)}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      GPS_INTERVALO_MS: ${GPS_INTERVALO_MS:-3000}
+      GPS_VELOCIDAD_KMH: ${GPS_VELOCIDAD_KMH:-40}
+      GPS_FACTOR_TIEMPO: ${GPS_FACTOR_TIEMPO:-5}
+    networks:
+      - donatrack
+
+  sembrador:
+    profiles: [demo]
+    build:
+      context: docker/demo
+      dockerfile: sembrador/Dockerfile
+    restart: "no"
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      GATEWAY_URL: http://api-gateway:8086
+      FRONT_URL: http://front-server:8085
+      N8N_URL: http://n8n:5678
+      JWT_SECRET: ${JWT_SECRET:?Definí JWT_SECRET en el archivo .env (ver .env.example)}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Definí ADMIN_PASSWORD en el archivo .env (ver .env.example)}
+      MYSQL_HOST: mysql
+      SEMBRADOR_CORREO_ACTORES: ${SEMBRADOR_CORREO_ACTORES:-}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MONGODB_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo:27017/?authSource=admin
+    networks:
+      - donatrack
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+      args:
+        SERVICE_NAME: auth-service
+    container_name: donatrack-auth-service
+    # autoheal lo reinicia si su healthcheck queda en unhealthy.
+    labels:
+      autoheal: "true"
+    restart: unless-stopped
+    volumes:
+      - auth-claves:/app/claves
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      TRAZAS_ZIPKIN_HABILITADAS: "true"
+      TRAZAS_ZIPKIN_URL: http://tempo:9411/api/v2/spans
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:?Definí JWT_SECRET en el archivo .env (ver .env.example)}
+      MANAGEMENT_LOKI_URL: http://loki:3100/loki/api/v1/push
+      JAVA_TOOL_OPTIONS: -XX:+ExitOnOutOfMemoryError
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/auth_service?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: username
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+      # Administrador inicial: sólo se crea si todavía no existe.
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Definí ADMIN_PASSWORD en el archivo .env (ver .env.example)}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:9084/actuator/health/liveness"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - donatrack
+
+  discovery-service:
+    build:
+      context: .
+      dockerfile: discovery-service/Dockerfile
+      args:
+        SERVICE_NAME: discovery-service
+    container_name: donatrack-discovery-service
+    # autoheal lo reinicia si su healthcheck queda en unhealthy.
+    labels:
+      autoheal: "true"
+    restart: unless-stopped
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      TRAZAS_ZIPKIN_HABILITADAS: "true"
+      TRAZAS_ZIPKIN_URL: http://tempo:9411/api/v2/spans
+      MANAGEMENT_LOKI_URL: http://loki:3100/loki/api/v1/push
+      JAVA_TOOL_OPTIONS: -XX:+ExitOnOutOfMemoryError -Xmx256m
+    ports:
+      - "127.0.0.1:8761:8761"
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:9761/actuator/health/liveness"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - donatrack
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+      args:
+        SERVICE_NAME: api-gateway
+    container_name: donatrack-api-gateway
+    # autoheal lo reinicia si su healthcheck queda en unhealthy.
+    labels:
+      autoheal: "true"
+    restart: unless-stopped
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      TRAZAS_ZIPKIN_HABILITADAS: "true"
+      TRAZAS_ZIPKIN_URL: http://tempo:9411/api/v2/spans
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      MANAGEMENT_LOKI_URL: http://loki:3100/loki/api/v1/push
+      JAVA_TOOL_OPTIONS: -XX:+ExitOnOutOfMemoryError -Xmx256m
+    # El gateway es la única entrada al backend: se publica para probar la API (Postman) desde
+    # esta máquina. En producción no se publica (docker-compose.prod.yml).
+    ports:
+      - "127.0.0.1:8086:8086"
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:9086/actuator/health/liveness"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - donatrack
+
+  front-server:
+    build:
+      context: .
+      dockerfile: front-server/Dockerfile
+      args:
+        SERVICE_NAME: front-server
+    container_name: donatrack-front-server
+    # autoheal lo reinicia si su healthcheck queda en unhealthy.
+    labels:
+      autoheal: "true"
+    restart: unless-stopped
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      TRAZAS_ZIPKIN_HABILITADAS: "true"
+      TRAZAS_ZIPKIN_URL: http://tempo:9411/api/v2/spans
+      JWT_SECRET: ${JWT_SECRET:?Definí JWT_SECRET en el archivo .env (ver .env.example)}
+      MANAGEMENT_LOKI_URL: http://loki:3100/loki/api/v1/push
+      JAVA_TOOL_OPTIONS: -XX:+ExitOnOutOfMemoryError
+      GATEWAY_URL: http://api-gateway:8086
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      FOTOS_DEPOSITO: azure
+      AZURE_STORAGE_CONNECTION_STRING: ${AZURE_STORAGE_CONNECTION_STRING:-DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;}
+      AZURE_STORAGE_CONTENEDOR: ${AZURE_STORAGE_CONTENEDOR:-fotos}
+      AZURE_STORAGE_URL_PUBLICA: ${AZURE_STORAGE_URL_PUBLICA:-http://localhost:10000/devstoreaccount1/fotos}
+    depends_on:
+      - api-gateway
+      - azurite
+    ports:
+      - "127.0.0.1:8085:8085"
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:9085/actuator/health/liveness"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - donatrack
+
+  # Docker reinicia un contenedor cuando su proceso termina (restart: unless-stopped), pero no
+  # cuando el proceso sigue vivo y el healthcheck falla: queda "unhealthy" para siempre. autoheal
+  # mira los contenedores con la etiqueta autoheal=true y reinicia los que quedan unhealthy.
+  # - Sólo los servicios de la aplicación: a las bases y a RabbitMQ no se los reinicia solos.
+  # - Necesita el socket de Docker, que equivale a darle control de Docker: por eso va fijado en
+  #   una versión.
+  # - En la demo de resiliencia, apagar el servicio con docker stop (autoheal no lo levanta). Con
+  #   docker pause queda unhealthy y autoheal lo reinicia.
+  autoheal:
+    image: willfarrell/autoheal:1.2.0
+    container_name: donatrack-autoheal
+    restart: unless-stopped
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      AUTOHEAL_CONTAINER_LABEL: autoheal
+      AUTOHEAL_INTERVAL: "10"
+      AUTOHEAL_DEFAULT_STOP_TIMEOUT: "20"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  # ===== Observabilidad (como la PoC de la cátedra: Prometheus, Tempo, Loki y Grafana) =====
+
+  # Métricas: le pide a cada servicio /actuator/prometheus cada 2 s (docker/observabilidad/prometheus).
+  prometheus:
+    image: prom/prometheus:v2.46.0
+    container_name: donatrack-prometheus
+    restart: unless-stopped
+    command:
+      - --enable-feature=exemplar-storage
+      - --config.file=/etc/prometheus/prometheus.yml
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./docker/observabilidad/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    networks:
+      - donatrack
+
+  # Trazas: los servicios le mandan cada pedido en formato Zipkin al 9411 (docker/observabilidad/tempo).
+  tempo:
+    image: grafana/tempo:2.2.2
+    container_name: donatrack-tempo
+    restart: unless-stopped
+    command: [ "-config.file=/etc/tempo.yaml" ]
+    ports:
+      - "127.0.0.1:3200:3200"  # API de Tempo (la consulta Grafana)
+      - "127.0.0.1:9411:9411"  # receptor Zipkin
+    volumes:
+      - ./docker/observabilidad/tempo/tempo.yml:/etc/tempo.yaml:ro
+      - ./data/tempo:/tmp/tempo
+    networks:
+      - donatrack
+
+  # Logs: cada servicio le manda sus logs con loki-logback-appender (logback-spring.xml).
+  loki:
+    image: grafana/loki:3.0.0
+    container_name: donatrack-loki
+    restart: unless-stopped
+    command: [ "-config.file=/etc/loki/local-config.yaml" ]
+    ports:
+      - "127.0.0.1:3100:3100"
+    networks:
+      - donatrack
+
+  # Paneles: http://localhost:3003 (usuario admin, contraseña GRAFANA_ADMIN_PASSWORD). Las
+  # fuentes de datos y los dashboards se cargan solos desde docker/observabilidad/grafana.
+  grafana:
+    image: grafana/grafana:10.1.0
+    container_name: donatrack-grafana
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+      - tempo
+      - loki
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Definí GRAFANA_ADMIN_PASSWORD en el archivo .env (ver .env.example)}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/donatrack.json
+      ALERTAS_DISCORD_WEBHOOK_URL: ${ALERTAS_DISCORD_WEBHOOK_URL:-http://localhost:9/sin-canal-de-alertas}
+    ports:
+      - "127.0.0.1:3003:3000"
+    volumes:
+      - ./docker/observabilidad/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./docker/observabilidad/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./docker/observabilidad/grafana/provisioning/alerting:/etc/grafana/provisioning/alerting:ro
+      - ./docker/observabilidad/grafana/dashboards:/etc/grafana/dashboards:ro
+    networks:
+      - donatrack
+
+volumes:
+  auth-claves:
+  n8n-data:
+  mysql-data:
+  mongo-data:
+  rabbitmq-data:
+  azurite-data:
+
+networks:
+  donatrack:
+    driver: bridge

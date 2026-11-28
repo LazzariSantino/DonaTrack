@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: cabeza('Mapa de donaciones — DonaTrack', 'Mirá dónde llegaron las donaciones entregadas por DonaTrack.', true, true)}"></head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido principal</a>
+
+<header th:replace="~{layout/base :: cabeceraPublica}"></header>
+
+<main id="contenido" style="background:var(--off);padding:44px 0 80px">
+  <div class="wrap">
+    <div class="page-head">
+      <div><h1 style="font-size:34px;font-weight:800;color:var(--navy-deep)">Mapa de donaciones entregadas</h1>
+      <p style="margin-top:10px;font-size:17px;color:var(--ink-2);max-width:70ch">Cada punto es una entidad que ya recibió donaciones. Tocá uno para ver qué le llegó y cuándo. No hace falta tener cuenta.</p></div>
+    </div>
+
+    <div class="box box-de-filtros">
+      <div class="box-b">
+        <form th:action="@{/mapa}" method="get">
+        <div class="filtros">
+          <div class="f"><label for="f-entidad">Entidad beneficiaria</label>
+            <select id="f-entidad" name="entidad" onchange="this.form.submit()"><option value="">Todas las entidades</option><option th:each="e : ${entidades}" th:value="${e.id()}" th:text="${e.razonSocial()}" th:selected="${entidadElegida == e.id()}">Comedor Los Girasoles</option></select></div>
+          <div class="f"><label for="f-tipo">Tipo de bien</label>
+            <select id="f-tipo" name="tipo" onchange="this.form.submit()"><option value="">Todos</option><option th:each="c : ${categorias}" th:value="${c}" th:text="${c}" th:selected="${c == tipoElegido}">Alimentos</option></select></div>
+          <div class="f"><label for="f-desde">Entregada desde</label><input id="f-desde" type="date" name="desde" th:value="${desde}" onchange="this.form.submit()"></div>
+          <div class="f"><label for="f-hasta">Entregada hasta</label><input id="f-hasta" type="date" name="hasta" th:value="${hasta}" onchange="this.form.submit()"></div>
+        </div>
+        </form>
+        <p class="cuenta-filtro" id="cuenta-mapa" role="status" th:text="${cuantasEntregadas == 0} ? 'Ninguna donación coincide con estos filtros' : (${cuantasEntregadas == 1} ? '1 donación entregada' : ${cuantasEntregadas} + ' donaciones entregadas')">7 donaciones entregadas</p>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="mapa-publico">
+        <div class="mapa">
+          <div id="mapa-real" class="mapa-real mapa-real-alto" role="region"
+               th:attr="data-puntos=${puntosDelMapa},aria-label=${etiquetaDelMapa}"></div>
+        </div>
+        <aside class="detalle-donacion" id="detalle-donacion" aria-live="polite">
+          <div class="detalle-vacio" id="detalle-vacio">
+            <span class="ic" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10 c0 6 -9 12 -9 12 s-9 -6 -9 -12 a9 9 0 0 1 18 0 Z"/><circle cx="12" cy="10" r="3"/></svg></span>
+            <b>Tocá un punto del mapa</b>
+            <p>Cada punto es una entidad que ya recibió donaciones. Al elegirlo vas a ver qué le llegó y cuándo.</p>
+          </div>
+          <div id="detalle-contenido" hidden
+               th:attr="data-detalle=@{/mapa/entidades/},data-filtros=${filtrosDelDetalle}"></div>
+          <p class="detalle-cargando" id="detalle-cargando" role="status" hidden>Cargando lo que recibió esta entidad…</p>
+          <p class="detalle-cargando" id="detalle-error" role="alert" hidden>No pudimos traer el detalle de esta entidad. Tocá el punto de nuevo en unos segundos.</p>
+        </aside>
+      </div>
+      <div class="mapa-leyenda">
+        <div><span class="m m-lugar" aria-hidden="true"></span> Entidad que recibió donaciones</div>
+        <div style="margin-left:auto;color:var(--ink-3)" th:text="${entregasDelUltimoMes == 1} ? '1 entrega en el último mes' : ${entregasDelUltimoMes} + ' entregas en el último mes'">7 entregas en el último mes</div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer th:replace="~{layout/base :: pie}"></footer>
+
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/mapa.js}" defer></script>
+<script th:src="@{/js/publico.js}" defer></script>
+
+<section th:fragment="detalleDeEntidad" class="detalle-de-entidad">
+  <article class="detalle-de-donacion" th:each="pin : ${pines}">
+    <div class="detalle-foto" th:if="${pin.foto() != null}"><img th:src="@{${pin.foto()}}" th:alt="'Foto de la entrega a ' + ${pin.entidad().razonSocial()}" loading="lazy"></div>
+    <div class="detalle-foto" th:unless="${pin.foto() != null}" th:classappend="${pin.claseDeFondo()}"><th:block th:replace="~{layout/base :: dibujoDeCategoria(${pin.donacion().categoria()}, 54)}"></th:block></div>
+    <span class="pill p-ok">Entregada</span>
+    <h2 th:text="${pin.donacion().subcategoria()} ?: '—'">Arroz</h2>
+    <div class="detalle-dato"><span>Entidad beneficiaria</span><b th:text="${pin.entidad().razonSocial()}">Comedor Los Girasoles</b></div>
+    <div class="detalle-dato"><span>Barrio</span><b th:text="${pin.barrio()}">Parque Patricios</b></div>
+    <div class="detalle-dato"><span>Tipo de bien</span><b th:text="${pin.donacion().categoria()} ?: '—'">Alimentos</b></div>
+    <div class="detalle-dato"><span>Cantidad</span><b th:text="${pin.cantidad()}">50 kilogramos</b></div>
+    <div class="detalle-dato"><span>Fecha de entrega</span><b th:text="${pin.fecha()}">12 de agosto, 2026</b></div>
+    <div class="detalle-dato"><span>Donado por</span><b th:text="${pin.donacion().donante()} ?: '—'">Juan Pérez</b></div>
+  </article>
+  <p class="hint" th:if="${restantes > 0}" th:text="'Y ' + ${restantes} + (${restantes} == 1 ? ' entrega más anterior.' : ' entregas más anteriores.')">Y 12 entregas más anteriores.</p>
+  <p class="hint" th:if="${#lists.isEmpty(pines)}">Esta entidad no tiene entregas con estos filtros.</p>
+</section>
+</body>
+</html>

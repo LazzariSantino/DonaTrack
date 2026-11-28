@@ -1,0 +1,470 @@
+@startuml
+skinparam style strictuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 70
+skinparam padding 4
+skinparam shadowing false
+
+class Donante <<abstract>> {
+  - id: Long
+  - contactosDisponibles: List<MedioDeContacto>
+  - medioPredeterminado: MedioDeContacto
+  - donaciones: List<CargaDonacion>
+  - fechaUltimaActividad: LocalDateTime
+
+  + agregarDonacion(carga: CargaDonacion): void
+  + agregarMedioContacto(contacto: MedioDeContacto): void
+  + cambiarMedioPredeterminado(medio: MedioDeContacto): void
+  + evaluarInactividadPorPasoDelTiempo(): boolean
+}
+
+class PersonaHumana extends Donante {
+  - nombre: String
+  - apellido: String
+  - fechaDeNacimiento: LocalDate
+  - documento: Documento
+  - genero: Genero
+  - direccion: Direccion
+}
+
+class PersonaJuridica extends Donante {
+  - razonSocial: String
+  - tipo: TipoOrganizacion
+  - rubro: Rubro
+  - cuit: String
+  - representantes: List<Representante>
+
+  + agregarRepresentante(representante: Representante): void
+}
+
+class Representante {
+    - nombre: String
+    - apellido: String
+    - medioDeContacto: MedioDeContacto
+}
+
+record Documento <<record>> {
+  - tipo: TipoDocumento
+  - numero: String
+}
+
+record Direccion <<record>> {
+  - calle: String
+  - altura: Int
+  - piso: Integer
+  - departamento: String
+  - localidad: String
+  - provincia: String
+  - codigoPostal: String
+}
+
+class Rubro {
+  - nombre: String
+}
+
+enum TipoDocumento <<enum>> {
+  DNI
+  PASAPORTE
+  CUIL
+  CUIT
+}
+
+enum Genero <<enum>> {
+  FEMENINO
+  MASCULINO
+  OTRO
+}
+
+enum TipoOrganizacion <<enum>> {
+  GUBERNAMENTAL
+  ONG
+  EMPRESA
+  INSTITUCION
+}
+
+interface MedioDeContacto <<interface>> {
+    + esDestinoValido(medioDeContacto: String): boolean
+    + getValor(): String
+}
+
+class ContactoWhatsApp {
+    - numeroTelefonico: String
+
+    + getValor(): String
+    + esDestinoValido(medioDeContacto: String): boolean
+}
+
+class ContactoEmail {
+    - direccion: String
+
+    + getValor(): String
+    + esDestinoValido(medioDeContacto: String): boolean
+}
+
+class ContactoSMS {
+    - numeroTelefonico: String
+
+    + getValor(): String
+    + esDestinoValido(medioDeContacto: String): boolean
+}
+
+class CargaDonacion {
+  - id: Long
+  - donante: Donante
+  - descripcion: String
+  - bienes: List<BienDonado>
+  - fechaDeCarga: LocalDateTime
+
+  + agregarBienes(bienesNuevos: BienDonado...): void
+}
+
+class Segmentador {
+    + segmentar(carga: CargaDonacion): List<Donacion>
+}
+
+record ClaveSegmentacion <<record>> {
+  - subcategoria: Subcategoria
+  - fechaVencimiento: DateTime
+  - estado: EstadoBien
+}
+
+class Donacion {
+    - id: Long
+    - donante: Donante
+    - descripcion: String
+    - subcategoria: Subcategoria
+    - bienes: List<BienDonado>
+    - fechaVencimiento: LocalDate
+    - estadoFisico: EstadoBien
+    - historialEstados: List<RegistroEstadoDonacion>
+
+    + agregarBienes(bienesNuevos: BienDonado...): void
+    + estaPorVencer(fechaLimite: DateTime): boolean
+    + asignar(): void
+    + prepararParaEntregar(): void
+    + iniciarTraslado(): void
+    + confirmarEntrega(): void
+    + estaEn(estado: EstadoDonacion): boolean
+    + estaEnCamino(): boolean
+    + fechaDeEntrega(): Optional<LocalDateTime>
+    + estaMedidaEn(unidad: Unidad): boolean
+    + marcarEntregaFallida(justificacion: String): void
+    + marcarComoVencida(): void
+    + volverADeposito(motivo: String): void
+    + cantBienesDonados(): double
+    + fraccionar(cantidadRequerida: double): Donacion
+    - modificarEstado(nuevoEstado: EstadoDonacion): void
+    - modificarEstado(nuevoEstado: EstadoDonacion, motivo: String): void
+}
+
+record RegistroEstadoDonacion <<record>> {
+    - estado: EstadoDonacion
+    - fecha: LocalDateTime
+    - motivo: String
+}
+
+enum EstadoDonacion <<enum>> {
+    EN_DEPOSITO
+    ASIGNACION_REALIZADA
+    LISTA_PARA_ENTREGAR
+    EN_TRASLADO
+    ENTREGADA
+    ENTREGA_FALLIDA
+    VENCIDA
+}
+
+class BienDonado {
+  - id: Long
+  - bien: Bien
+  - cantidad: double
+  - unidad: Unidad
+  - estadoFisico: EstadoBien
+  - fechaDeVencimiento: LocalDate
+  - foto: String
+
+  + reducirCantidad(cantidadARestar: double): void
+  + clonarConCantidad(nuevaCantidad: double): BienDonado
+}
+
+enum Unidad <<enum>> {
+    KILOGRAMOS
+    GRAMOS
+    LITROS
+    UNIDADES
+}
+
+class Bien {
+  - id: Long
+  - descripcion: String
+  - subcategoria: Subcategoria
+}
+
+enum EstadoBien <<enum>> {
+  USADO
+  NUEVO
+}
+
+class Categoria {
+  - id: Long
+  - nombre: String
+}
+
+class Subcategoria {
+  - id: Long
+  - nombre: String
+  - categoria: Categoria
+}
+
+class Filtrador {
+    - algoritmos: List<AlgoritmoAsignacion>
+    + filtrarResultados(donacion: Donacion, necesidades: List<Necesidad>, origen: OrigenEjecucion): ResultadoMatchmaking
+}
+
+class ResultadoMatchmaking {
+    - id: Long
+    - donacion: Donacion
+    - fecha: LocalDateTime
+    - origen: OrigenEjecucion
+    - huboCoincidencias: boolean
+    - scores: List<ScoreNecesidad>
+
+    + coincidencias(): List<Coincidencia>
+    + rankingsIndividuales(): List<Ranking>
+}
+
+enum OrigenEjecucion <<enum>> {
+    AUTOMATICO
+    MANUAL
+}
+
+record Ranking <<record>> {
+    - idAlgoritmo: Long
+    - scores: List<ScoreNecesidad>
+}
+
+record Coincidencia <<record>> {
+    - necesidad: Necesidad
+    - score: double
+}
+
+class ScoreNecesidad {
+    - id: Long
+    - algoritmo: AlgoritmoAsignacion
+    - necesidad: Necesidad
+    - score: double
+    - posicion: int
+}
+
+class AlgoritmoAsignacion <<abstract>> {
+    - id: Long
+
+    + obtenerRanking(donacion: Donacion, candidatas: List<Necesidad>): Ranking
+    + completarParametrosFaltantesCon(porDefecto: AlgoritmoAsignacion): void
+    # calcularScore(donacion: Donacion, necesidad: Necesidad): double
+    # completarParametrosFaltantes(porDefecto: AlgoritmoAsignacion): void
+}
+
+class AlgoritmoCompatibilidadSemantica extends AlgoritmoAsignacion {
+    - pesoSimilitudTextual: Double
+    - pesoCoberturaVolumen: Double
+    - pesoTipoNecesidad: Double
+
+    + configurarPesos(textual: double, volumen: double, tipo: double): void
+    # calcularScore(donacion: Donacion, necesidad: Necesidad): double
+    - similitudTextual(donacion: Donacion, descripcionNecesidad: String): double
+    - coberturaVolumen(cantidadDonada: double, cantidadPorAsignar: double): double
+    - distanciaLevenshtein(origen: String, destino: String): int
+}
+
+class AlgoritmoSubatendidos extends AlgoritmoAsignacion {
+    - factorDeSuavizado: double
+    + configurarSuavizado(alpha: double): void
+    # calcularScore(donacion: Donacion, necesidad: Necesidad): double
+}
+
+class EntidadBeneficiaria {
+    - id: Long
+    - tipo: TipoEntidad
+    - razonSocial: String
+    - direccion: Direccion
+    - medioDeContacto: MedioDeContacto
+    - latitud: Double
+    - longitud: Double
+    - correosPersonasRepresentantes: List<ContactoEmail>
+    - necesidades: List<Necesidad>
+
+    + agregarCorreoPersonaRepresentante(correo: ContactoEmail)
+    + getDonacionesRecibidas(): List<Donacion>
+    + ubicarEn(latitud: Double, longitud: Double): void
+    + tieneCoordenadas(): boolean
+    + getCantidadDonacionesUltimoTrimestre(): int
+}
+
+enum TipoEntidad <<enum>> {
+  COMEDOR_COMUNITARIO
+  HOSPITAL_PUBLICO
+  ESCUELA
+  MERENDERO
+  ONG_ASOCIADA
+}
+
+class Necesidad {
+    - id: Long
+    - descripcion: String
+    - subcategoria: Subcategoria
+    - asignaciones: List<Asignacion>
+    - cantidadRequerida: double
+    - tipo: TipoNecesidad
+    - frecuencia: Frecuencia
+    - fechaInicio: LocalDateTime
+    - entidadNecesitada: EntidadBeneficiaria
+
+    + estaSatisfecha(): Boolean
+    + estado(): EstadoNecesidad
+    + cantidadRecibida(): double
+    + cantidadRecibidaEnElPeriodoAnterior(): Double
+    + cantidadEnCamino(): double
+    + cantidadFaltante(): double
+    + cantidadPorAsignar(): double
+    + admiteAsignaciones(): boolean
+    + porcentajeCobertura(): int
+    + agregarAsignacion(donacion: Donacion): void
+    + tieneAsignada(donacion: Donacion): boolean
+    + quitarAsignacion(donacion: Donacion): boolean
+}
+
+enum EstadoNecesidad <<enum>> {
+  ABIERTA
+  PARCIALMENTE_CUBIERTA
+  SATISFECHA
+}
+
+interface TipoNecesidad <<interface>> {
+    + inicioDelPeriodo(contexto: Necesidad): LocalDateTime
+    + proximaRenovacion(contexto: Necesidad): LocalDateTime
+    + cantidadRecibida(contexto: Necesidad): double
+    + cantidadRecibidaEnElPeriodoAnterior(contexto: Necesidad): Double
+    + estaSatisfecha(contexto: Necesidad): Boolean
+    + urgencia(): double
+}
+
+class TipoExtraordinaria {
+    + urgencia(): double
+}
+
+class TipoRecurrente {
+    + inicioDelPeriodo(contexto: Necesidad): LocalDateTime
+    + proximaRenovacion(contexto: Necesidad): LocalDateTime
+    + cantidadRecibidaEnElPeriodoAnterior(contexto: Necesidad): Double
+    + urgencia(): double
+}
+
+record Frecuencia <<record>> {
+    - nombre: String
+    - cantidadDeDias: int
+}
+
+class Asignacion {
+    - donacion: Donacion
+    - fechaDeAsignacion: LocalDateTime
+    - cantidadAsignada: double
+
+    + cantidadAsignada(): double
+    + fueRecibidaDesde(desde: LocalDateTime): boolean
+    + fueRecibidaEntre(desde: LocalDateTime, hasta: LocalDateTime): boolean
+    + estaEnCamino(): boolean
+}
+
+interface Importador <<interface>> {
+    + procesarArchivo(rutaArchivo: String): List<Donante>
+}
+
+class ImportadorCSV {
+    + procesarArchivo(rutaArchivo: String): List<Donante>
+    + mapearLinea(linea: String): RegistroCSV
+}
+
+ContactoWhatsApp .up.|> MedioDeContacto
+ContactoEmail .up.|> MedioDeContacto
+ContactoSMS .up.|> MedioDeContacto
+
+TipoExtraordinaria .up.|> TipoNecesidad
+TipoRecurrente .up.|> TipoNecesidad
+
+ImportadorCSV .up.|> Importador
+
+Donante -down-> "*" MedioDeContacto
+Donante -down-> "*" CargaDonacion
+
+PersonaHumana -down-> Genero
+PersonaHumana -down-> Documento
+PersonaHumana -down-> Direccion
+
+PersonaJuridica -down-> TipoOrganizacion
+PersonaJuridica -down-> Rubro
+PersonaJuridica -right-> "*" Representante
+
+Representante -down-> MedioDeContacto
+Documento -down-> TipoDocumento
+
+CargaDonacion -right-> Donante
+CargaDonacion -down-> "*" BienDonado
+
+Segmentador .down.> CargaDonacion
+Segmentador .down.> ClaveSegmentacion
+Segmentador .down.> Donacion
+
+ClaveSegmentacion -down-> Subcategoria
+ClaveSegmentacion -down-> EstadoBien
+
+Donacion -down-> Subcategoria
+Donacion -up-> "*" BienDonado
+Donacion -down-> EstadoBien
+Donacion -down-> EstadoDonacion
+Donacion -right-> "*" RegistroEstadoDonacion
+
+RegistroEstadoDonacion -down-> EstadoDonacion
+
+BienDonado -down-> Unidad
+BienDonado -down-> Bien
+
+Bien -down-> Subcategoria
+
+Subcategoria -down-> Categoria
+
+Filtrador -down-> "*" AlgoritmoAsignacion
+ResultadoMatchmaking -down-> "*" ScoreNecesidad
+ResultadoMatchmaking -down-> Donacion
+ResultadoMatchmaking -down-> OrigenEjecucion
+ResultadoMatchmaking .down.> Ranking
+ResultadoMatchmaking .down.> Coincidencia
+Coincidencia -down-> Necesidad
+ScoreNecesidad -down-> AlgoritmoAsignacion
+Ranking -down-> "*" ScoreNecesidad
+ScoreNecesidad -down-> Necesidad
+
+Filtrador .down.> Donacion
+Filtrador .down.> Necesidad
+Filtrador .down.> ResultadoMatchmaking
+Filtrador .down.> Ranking
+
+EntidadBeneficiaria -down-> TipoEntidad
+EntidadBeneficiaria -down-> Direccion
+EntidadBeneficiaria -left-> MedioDeContacto
+EntidadBeneficiaria -left-> "*" ContactoEmail
+
+Necesidad -up-> EntidadBeneficiaria
+Necesidad -down-> Subcategoria
+Necesidad -down-> "*" Asignacion
+Necesidad -right-> TipoNecesidad
+
+Necesidad -down-> Frecuencia
+Asignacion -left-> Donacion
+
+TipoNecesidad .left.> Necesidad
+Necesidad .down.> EstadoNecesidad
+
+Importador .down.> Donante
+@enduml

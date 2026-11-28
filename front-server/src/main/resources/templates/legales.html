@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: cabeza('Términos, privacidad e información legal — DonaTrack', 'Las condiciones de uso de DonaTrack, cómo se tratan los datos, preguntas frecuentes e información legal del proyecto.', true, false)}"></head>
+<body class="page-form">
+<a class="skip" href="#contenido">Saltar al contenido principal</a>
+
+<header th:replace="~{layout/base :: cabeceraPublica}"></header>
+
+<main id="contenido">
+<div class="top">
+  <div class="wrap">
+    <h1>Términos y privacidad</h1>
+    <p>Las condiciones para usar DonaTrack, qué hacemos con los datos y quién está detrás del proyecto.</p>
+  </div>
+</div>
+
+<div class="shell">
+  <div class="wrap">
+    <div class="fcard legal">
+      <p class="hint">Última actualización: 10 de octubre de 2026.</p>
+
+      <nav class="chips" aria-label="Secciones">
+        <a class="chip" href="#terminos">Términos</a>
+        <a class="chip" href="#privacidad">Privacidad</a>
+        <a class="chip" href="#preguntas">Preguntas frecuentes</a>
+        <a class="chip" href="#legal">Información legal</a>
+      </nav>
+
+      <section id="terminos">
+        <h2>Términos y condiciones</h2>
+        <ol>
+          <li><b>Qué es DonaTrack.</b> Una plataforma que registra donaciones de bienes, las asigna a entidades beneficiarias y sigue su entrega hasta que llegan. La desarrollan estudiantes de la Universidad Tecnológica Nacional, Facultad Regional Buenos Aires, como trabajo práctico de la materia Diseño de Sistemas de Información.</li>
+          <li><b>Qué se puede donar.</b> Bienes en buen estado que les sirvan a las entidades. No se aceptan alimentos ni medicamentos vencidos, bienes rotos o en mal estado, ni nada cuya tenencia o entrega sea ilegal.</li>
+          <li><b>Qué se le pide a quien dona.</b> Que los datos del bien sean ciertos, en especial la fecha de vencimiento de lo perecedero y si un bien durable es nuevo o usado.</li>
+          <li><b>Qué se le pide a la entidad beneficiaria.</b> Que confirme en la plataforma la recepción de cada entrega, o que informe si no llegó, y que use lo recibido para el fin que declaró en sus necesidades.</li>
+          <li><b>El rol de la plataforma.</b> DonaTrack intermedia entre quien dona y quien recibe. No es dueña de los bienes ni responde por su estado, su calidad o su uso.</li>
+          <li><b>Cómo se asignan las donaciones.</b> Un algoritmo compara lo donado con las necesidades que publican las entidades y propone a cuál asignarlo. Quien dona no elige el destino, y una asignación no se puede reclamar.</li>
+          <li><b>Si una entrega falla.</b> El chofer o la entidad registran el motivo, los bienes vuelven al depósito y la donación se puede asignar de nuevo. Se les avisa a quien donó y a la entidad.</li>
+          <li><b>Cuentas y perfiles.</b> Una misma cuenta puede tener varios perfiles, por ejemplo donante y representante de una entidad, y pasar de uno a otro sin volver a ingresar. Cada persona es responsable de cuidar su contraseña y de lo que se haga con su cuenta.</li>
+          <li><b>Baja de la cuenta.</b> Se pide escribiendo a hola@donatrack.org.ar. Las donaciones ya registradas se conservan, sin datos de contacto, para no perder su trazabilidad.</li>
+          <li><b>Cambios en estos términos.</b> Pueden cambiar. Los cambios se publican en esta página y se avisan en la bandeja de notificaciones de cada cuenta.</li>
+        </ol>
+      </section>
+
+      <section id="privacidad">
+        <h2>Políticas de privacidad</h2>
+        <ol>
+          <li><b>Qué datos guardamos.</b> Nombre y apellido o razón social, documento o CUIT, dirección y un medio de contacto (correo, teléfono o WhatsApp). De las entidades, además, el correo de sus representantes.</li>
+          <li><b>Para qué.</b> Para asignar las donaciones, planificar las entregas y avisarle a cada persona por el medio que eligió.</li>
+          <li><b>Con quién se comparten.</b> La entidad que recibe una donación ve quién la donó. El servicio externo que planifica las rutas recibe sólo las direcciones de destino. No se venden ni se ceden datos a terceros.</li>
+          <li><b>Ubicación en el mapa.</b> Las direcciones de las entidades se convierten en coordenadas con el servicio de OpenStreetMap (Nominatim), que recibe sólo la dirección. Los mapas cargan sus imágenes desde los servidores de OpenStreetMap, que reciben la dirección IP de quien los mira.</li>
+          <li><b>Cuánto tiempo.</b> Mientras la cuenta esté activa. Después de la baja, sólo lo necesario para la trazabilidad de las donaciones ya entregadas.</li>
+          <li><b>Tus derechos.</b> Podés acceder a tus datos, pedir que se corrijan o que se borren, como establece la Ley 25.326 de Protección de los Datos Personales. El órgano de control de esa ley es la Agencia de Acceso a la Información Pública.</li>
+          <li><b>Cookies.</b> Sólo la de sesión (<code>JSESSIONID</code>), que hace falta para mantenerte dentro de tu cuenta mientras navegás. No hay cookies de analítica ni de publicidad.</li>
+          <li><b>Contacto.</b> Para ejercer cualquiera de estos derechos, escribinos a hola@donatrack.org.ar.</li>
+        </ol>
+      </section>
+
+      <section id="preguntas">
+        <h2>Preguntas frecuentes</h2>
+        <div class="preguntas">
+          <details>
+            <summary>¿Qué puedo donar y qué no?</summary>
+            <p>Bienes en buen estado de las categorías del catálogo: alimentos, artículos de salud e higiene, muebles, ropa y útiles escolares. Si el bien es perecedero, al registrarlo se pide la fecha de vencimiento; si es durable, si es nuevo o usado. No se aceptan alimentos ni medicamentos vencidos, cosas rotas o en mal estado, ni nada cuya entrega sea ilegal.</p>
+          </details>
+          <details>
+            <summary>¿Cómo sé a dónde fue mi donación?</summary>
+            <p>En «Mis donaciones» ves el estado de cada una y, con «Ver detalle», cada paso con su fecha. Cuando sale del depósito te llega un aviso con un enlace para seguir el camión en vivo, y otro cuando la entidad confirma que la recibió. Las entregas confirmadas aparecen además en el mapa público, con el nombre de la entidad.</p>
+          </details>
+          <details>
+            <summary>¿Quién decide qué entidad la recibe?</summary>
+            <p>Administración, con la ayuda de dos algoritmos: uno compara lo donado con las necesidades que publicaron las entidades y el otro prioriza a las que menos recibieron en el último tiempo. Quien dona no elige el destino.</p>
+          </details>
+          <details>
+            <summary>¿Qué pasa si la entrega falla?</summary>
+            <p>El chofer o la entidad registran el motivo, por ejemplo que la entidad estaba cerrada. Les avisamos a quien donó y a la entidad, y administración revisa el caso: la donación puede volver al depósito y salir en otra ruta.</p>
+          </details>
+          <details>
+            <summary>¿Cómo me registro como entidad beneficiaria?</summary>
+            <p>Desde «Registrar mi entidad», con la razón social, el tipo de entidad, la dirección, un medio de contacto y el correo de quienes la representan. Con la dirección la ubicamos en el mapa. Una vez adentro, publicás tus necesidades para que el sistema pueda asignarles donaciones.</p>
+          </details>
+          <details>
+            <summary>¿Puedo tener más de un perfil con la misma cuenta?</summary>
+            <p>Sí. Una cuenta es un usuario y una contraseña, y puede tener varios perfiles: por ejemplo, donar a título personal y además representar a una entidad. Al entrar elegís con qué perfil seguir, y después pasás de uno a otro desde el menú de tu cuenta (en el teléfono, desde «Cambiar de perfil» en el menú del avatar) sin volver a poner la contraseña.</p>
+            <p>Cada perfil ve sólo lo suyo: como donante, tus donaciones y tus incentivos; como entidad, lo que se le asignó y sus necesidades. Lo que hacés queda registrado a nombre del perfil que tenés activo. Para sumarle un perfil a una cuenta que ya tenés, escribinos a hola@donatrack.org.ar: por ahora no se puede hacer desde la plataforma.</p>
+          </details>
+        </div>
+      </section>
+
+      <section id="legal">
+        <h2>Información legal</h2>
+        <ol>
+          <li><b>Un trabajo práctico.</b> DonaTrack es un proyecto académico, sin fines comerciales, del grupo 14 de Diseño de Sistemas de Información de la UTN FRBA.</li>
+          <li><b>Datos de contacto.</b> La dirección del pie es la de la sede Medrano de la UTN FRBA, donde se cursa la materia. El teléfono y el correo son de referencia para el trabajo práctico.</li>
+          <li><b>Mapas.</b> © colaboradores de OpenStreetMap. Los datos de los mapas tienen licencia Open Database License (ODbL).</li>
+        </ol>
+      </section>
+    </div>
+  </div>
+</div>
+</main>
+
+<footer th:replace="~{layout/base :: pieMinimo}"></footer>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

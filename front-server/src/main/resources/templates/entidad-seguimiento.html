@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: cabeza('Seguimiento de entregas — DonaTrack', 'Dónde está cada camión que trae donaciones para tu entidad y la confirmación de cada entrega.', true, true)}"></head>
+<body class="panel" data-perfil="entidad">
+<a class="skip" href="#contenido">Saltar al contenido principal</a>
+
+<header th:replace="~{layout/base :: cabeceraDelPanel}"></header>
+<div th:replace="~{layout/base :: avisoFlash}"></div>
+
+<div class="panel-layout">
+  <nav th:replace="~{layout/base :: ladoEntidad('seguimiento')}"></nav>
+
+  <main class="main-admin" id="contenido">
+    <nav class="crumbs" aria-label="Ruta">
+      <a th:href="@{/panel}">Panel principal</a>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6 l6 6 l-6 6"/></svg>Seguimiento
+    </nav>
+    <div class="page-head">
+      <div><h1>Seguimiento de entregas activas</h1><p>Dónde está cada camión que trae donaciones para tu entidad. Cuando llegue, confirmá la recepción de la entrega.</p></div>
+      
+    </div>
+
+    <div class="seguimiento">
+      <div class="mapa-caja">
+        <div class="mapa">
+        <div id="mapa-real" class="mapa-real" role="region"
+             th:attr="data-puntos=${puntosDelMapa},aria-label=${etiquetaDelMapa},data-en-vivo=@{/entidad/seguimiento/en-vivo}"></div>
+        </div>
+        <div class="mapa-leyenda">
+          <div><span class="m m-destino" aria-hidden="true"></span> Sede de la entidad</div>
+          <div><span class="m m-camion" aria-hidden="true"></span> Camión, en su última posición informada</div>
+          <div class="mapa-actualizado">Se actualiza solo · <span data-vivo="actualizado" th:text="${actualizado}">12:40:05</span></div>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="titulo-de-lista">Entregas en curso <span class="pill p-info pill-acompanante" th:text="${#lists.size(enCamino)}">3</span></h2>
+        <div class="entregas">
+        <article class="entrega" data-camion="1" tabindex="0" th:each="e : ${enCamino}" th:with="camion=${camionesPorId.get(e.camionId())}" th:attr="data-camion=${e.id()}">
+          <div class="entrega-h">
+            <span class="bi ic-teal" style="width:32px;height:32px;border-radius:10px;display:grid;place-items:center" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 V7 a1 1 0 0 1 1 -1 h9 v11"/><path d="M13 9 h4 l4 4 v4 h-8"/><circle cx="7.5" cy="17.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/></svg></span>
+            <b th:text="${camion != null} ? ${camion.patente()} : 'Camión'">AB 123 CD</b><span class="pill" th:attr="data-vivo='marcha-' + ${e.id()}" th:classappend="${e.claseDeLaMarcha()}" th:text="${e.marcha()}">En horario</span>
+          </div>
+          <dl>
+            <div><dt><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8 L12 3 L21 8 L21 18 L12 22 L3 18 Z"/><path d="M3 8 L12 12 L21 8"/><path d="M12 12 L12 22"/></svg></dt><dd data-bienes><th:block th:each="id, paso : ${e.donacionIds()}" th:with="d=${donacionesPorId.get(id)}"><th:block th:text="${d != null} ? ${d.bienDonado()} + ' (' + ${d.codigo()} + ')' : 'DON-' + ${id}">120 packs de fideos secos (DON-1244)</th:block><th:block th:unless="${paso.last}">, </th:block></th:block></dd></div>
+            <div><dt><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10 c0 6 -9 12 -9 12 s-9 -6 -9 -12 a9 9 0 0 1 18 0 Z"/><circle cx="12" cy="10" r="3"/></svg></dt><dd th:text="${e.estadoLegible()}">Av. Corrientes 1500</dd></div>
+            <div><dt><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7 v5 l3 2"/></svg></dt><dd th:attr="data-vivo='reporte-' + ${e.id()}" th:text="${e.ultimoReporte()}">Actualizado hace 5 min</dd></div>
+            <div><dt><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 V7 a1 1 0 0 1 1 -1 h9 v11"/><path d="M13 9 h4 l4 4 v4 h-8"/><circle cx="7.5" cy="17.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/></svg></dt><dd th:text="${camion != null} ? ${camion.volumen()} + ' m³ · ' + ${camion.carga()} + ' kg' : '—'">Volvo FH 440 · Frigorífico</dd></div>
+          </dl>
+          <p class="eta"><span>Última posición</span><b th:attr="data-vivo='hora-' + ${e.id()}" th:text="${e.horaDelUltimoReporte()}">10 min</b></p>
+          <div class="entrega-acciones">
+            <button type="button" class="btn-sm bs-teal abrir-recepcion" th:data-entrega="${e.id()}"
+                    th:data-patente="${camion != null} ? ${camion.patente()} : 'Camión'"
+                    th:data-alcance="${e.alConfirmar()}">Confirmar recepción</button>
+            <button type="button" class="btn-sm bs-ghost no-recibida" th:data-entrega="${e.id()}"
+                    th:data-patente="${camion != null} ? ${camion.patente()} : 'Camión'"
+                    th:data-alcance="${e.alRechazar()}">No la recibí</button>
+          </div>
+        </article>
+        <p class="vacio" th:if="${#lists.isEmpty(enCamino)}">No hay entregas en camino hacia tu entidad.</p>
+        </div>
+        <p class="hint hint-al-pie"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8 h.01"/><path d="M11 12 h1 v4 h1"/></svg> Mientras la entrega está en curso, el mapa muestra cada pocos segundos la última posición que informó el GPS del camión.</p>
+      </div>
+    </div>
+
+    <div class="modal-fondo" id="modal-no-recibida" data-open="false" role="dialog" aria-modal="true" aria-labelledby="nr-titulo">
+      <div class="modal" style="max-width:520px">
+        <div class="modal-h">
+          <h2 id="nr-titulo">Informar que no recibí la entrega</h2>
+          <button type="button" class="cerrar" data-cerrar-nr aria-label="Cerrar"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>
+        </div>
+        <div class="modal-b">
+          <div class="ficha" style="grid-template-columns:1fr">
+            <div><span>Camión</span><b id="nr-patente">AB 123 CD</b></div>
+            <div><span>Trae</span><b id="nr-bienes">120 packs de fideos secos (DON-1244)</b></div>
+          </div>
+          <div class="f">
+            <label for="nr-detalle">¿Qué pasó? <span class="opc">(opcional)</span></label>
+            <input id="nr-detalle" name="motivo" form="form-nr" type="text" placeholder="Ej.: el camión no llegó en el día previsto.">
+          </div>
+          <div class="aviso">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8 h.01"/><path d="M11 12 h1 v4 h1"/></svg>
+            <p id="nr-alcance">Las donaciones de la entrega quedan como no recibidas y el caso pasa a revisión de administración.</p>
+          </div>
+        </div>
+        <div class="modal-f">
+          <button type="button" class="btn-sm bs-ghost" data-cerrar-nr>Cancelar</button>
+          <button type="submit" class="btn-sm bs-coral" id="confirmar-nr" form="form-nr">Informar no recepción</button>
+          <form id="form-nr" th:action="@{/entidad/seguimiento}" method="post"></form>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-fondo" id="modal-recepcion" data-open="false" role="dialog" aria-modal="true" aria-labelledby="rec-titulo">
+      <div class="modal">
+        <div class="modal-h">
+          <h2 id="rec-titulo">Confirmar recepción</h2>
+          <button type="button" class="cerrar" data-cerrar-modal aria-label="Cerrar"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>
+        </div>
+        <div class="modal-b">
+          <div class="ficha" style="grid-template-columns:1fr">
+            <div><span>Camión</span><b id="rec-patente">AB 123 CD</b></div>
+            <div><span>Trae</span><b id="rec-bienes">120 packs de fideos secos (DON-1244)</b></div>
+          </div>
+
+          <h3 style="font-size:16px;font-weight:800;color:var(--navy-deep);margin-bottom:6px">Fotos de lo que llegó</h3>
+          <p class="hint" style="margin-bottom:16px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8 h.01"/><path d="M11 12 h1 v4 h1"/></svg> Obligatorio: subí al menos una foto de lo que llegó. Queda guardada con la entrega como constancia.</p>
+          <div th:replace="~{layout/base :: zonaDeFotos('fotos-entrega', 'fotos', 'form-rec', 'Elegir o arrastrar las fotos de la entrega recibida', ${reglasDeFotos.maximoPorEntrega()}, ${reglasDeFotos.megas()}, false)}"></div>
+
+          <div class="aviso">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8 h.01"/><path d="M11 12 h1 v4 h1"/></svg>
+            <p id="rec-alcance">Al confirmar, las donaciones de la entrega pasan a <b>Entregada</b> y se les avisa a quienes donaron.</p>
+          </div>
+        </div>
+        <div class="modal-f">
+          <button type="button" class="btn-sm bs-ghost" data-cerrar-modal>Cancelar</button>
+          <button type="submit" class="btn-sm bs-teal" id="btn-confirmar-rec" form="form-rec"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 L9 17 L4 12"/></svg> Confirmar recepción</button>
+          <form id="form-rec" th:action="@{/entidad/seguimiento}" method="post" enctype="multipart/form-data"></form>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/mapa.js}" defer></script>
+<script th:src="@{/js/zona-fotos.js}"></script>
+<script th:src="@{/js/entidad.js}"></script>
+<script th:src="@{/js/notificaciones.js}"></script>
+</body>
+</html>

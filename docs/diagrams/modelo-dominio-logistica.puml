@@ -1,0 +1,160 @@
+@startuml
+skinparam style strictuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 70
+skinparam shadowing false
+
+class Camion {
+    - idCamion: ObjectId
+    - patente: String
+    - capacidadVolumen: Double
+    - altura: Double
+    - capacidadDeCargaEnKg: Double
+    - ubicacionActual: Ubicacion
+
+    + actualizarUbicacion(nuevaUbicacion: Ubicacion): void
+}
+
+class Ruta {
+    - id: ObjectId
+    - camionId: ObjectId
+    - fecha: LocalDate
+    - estado: EstadoRuta
+    - destinosPendientes: List <Destino>
+    - destinosEntregados: List <Destino>
+    - destinosFallidos: List <Destino>
+
+    + agregarDestino(destino: Destino): void
+    + iniciarRecorrido(): void
+    + marcarDestinoEntregado(entregaId: ObjectId): void
+    + marcarDestinoFallido(entregaId: ObjectId): void
+    + tienePendiente(entregaId: ObjectId): boolean
+    + entregasPendientesIds(): List<ObjectId>
+    + estaEnCurso(): boolean
+    + estaCompletada(): boolean
+}
+
+class Destino {
+    - direccion: Direccion
+    - entregaId: ObjectId
+
+    + esDe(entregaId: ObjectId): boolean
+}
+
+class Entrega {
+    - id: ObjectId
+    - entidadBeneficiariaId: Long
+    - donacionIds: List<Long>
+    - camionId: ObjectId
+    - estado: EstadoEntrega
+    - motivoFallo: String
+    - historialEstados: List<RegistroEstadoEntrega>
+    - fotos: List<FotoEntrega>
+
+    + iniciarTraslado(): void
+    + confirmarRecepcion(): void
+    + marcarComoNoRecibida(): void
+    + devolverADeposito(): void
+    + agregarFoto(url: String): void
+}
+
+enum EstadoEntrega <<enum>> {
+    EN_TRASLADO
+    ENTREGADA
+    NO_RECIBIDA
+    PENDIENTE
+}
+
+class RegistroEstadoEntrega <<record>> {
+    - estado: EstadoEntrega
+    - timestamp: LocalDateTime
+}
+
+class FotoEntrega <<record>> {
+    - url: String
+    - fechaSubida: LocalDateTime
+}
+
+class Direccion <<record>> {
+  - calle: String
+  - altura: int
+  - piso: Integer
+  - departamento: String
+  - localidad: String
+  - provincia: String
+  - codigoPostal: String
+}
+
+enum EstadoRuta {
+    PLANIFICADA
+    EN_CURSO
+    COMPLETADA
+}
+
+class Ubicacion <<record>> {
+    - latitud: Double
+    - longitud: Double
+    - velocidad: Double
+    - timestamp: LocalDateTime
+}
+
+class ReceptorUbicacionCamion {
+    + recibirUbicacion(camion: Camion, ubicacion: Ubicacion): void
+}
+
+class SolicitudPlanificacion {
+    - requestId: String
+    - entregasPorCodigo: Map<String, DetalleEntregaPlanificada>
+    - fechaCreacion: LocalDateTime
+    - fechaPlanificada: LocalDate
+    - estado: EstadoSolicitudPlanificacion
+    - motivoFallo: String
+    - codigosNoAsignados: List<String>
+    - historialEstados: List<RegistroEstadoSolicitudPlanificacion>
+
+    + buscarDetalle(deliveryCode: String): Optional<DetalleEntregaPlanificada>
+    + donacionIds(): List<Long>
+    + estaPendiente(): boolean
+    + marcarCompletada(codigosNoAsignados: List<String>): void
+    + marcarFallida(motivo: String): void
+}
+
+enum EstadoSolicitudPlanificacion <<enum>> {
+    PENDIENTE
+    COMPLETADA
+    FALLIDA
+}
+
+class RegistroEstadoSolicitudPlanificacion <<record>> {
+    - estado: EstadoSolicitudPlanificacion
+    - timestamp: LocalDateTime
+}
+
+class DetalleEntregaPlanificada <<record>> {
+    - entidadBeneficiariaId: Long
+    - donacionIds: List<Long>
+    - direccion: Direccion
+}
+
+Ruta -up-> EstadoRuta
+Ruta -down-> "*" Destino
+Destino -down-> Direccion
+Destino ..> Entrega : entregaId
+Entrega -down-> EstadoEntrega
+Entrega -right-> "*" RegistroEstadoEntrega
+Entrega -right-> "*" FotoEntrega
+Entrega .up.> Camion
+RegistroEstadoEntrega -down-> EstadoEntrega
+Camion -down-> Ubicacion
+
+ReceptorUbicacionCamion ..> Camion
+ReceptorUbicacionCamion ..> Ubicacion
+
+SolicitudPlanificacion -right-> "*" DetalleEntregaPlanificada
+SolicitudPlanificacion -down-> EstadoSolicitudPlanificacion
+SolicitudPlanificacion -down-> "*" RegistroEstadoSolicitudPlanificacion
+RegistroEstadoSolicitudPlanificacion -down-> EstadoSolicitudPlanificacion
+DetalleEntregaPlanificada -down-> Direccion
+@enduml

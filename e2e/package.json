@@ -1,0 +1,15 @@
+{
+  "name": "donatrack-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "entorno:levantar": "node entorno.mjs levantar",
+    "entorno:bajar": "node entorno.mjs bajar",
+    "test": "playwright test",
+    "reporte": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "22.10.2"
+  }
+}

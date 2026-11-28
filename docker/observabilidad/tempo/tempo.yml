@@ -1,0 +1,14 @@
+# Igual que infra/tempo de la PoC de la cátedra: Tempo recibe las trazas en formato Zipkin
+# (puerto 9411) y las guarda en disco. Grafana las consulta por el puerto 3200.
+server:
+  http_listen_port: 3200
+
+distributor:
+  receivers:
+    zipkin:
+
+storage:
+  trace:
+    backend: local
+    local:
+      path: /tmp/tempo/blocks

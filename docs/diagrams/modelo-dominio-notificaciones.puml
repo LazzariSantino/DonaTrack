@@ -1,0 +1,86 @@
+@startuml
+skinparam style strictuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 50
+skinparam ranksep 50
+
+class Notificacion {
+    - id: Long
+    - mensaje: String
+    - destinatario: String
+    - medio: String
+    - estadoActual: EstadoNotificacion
+    - historialNotificaciones: List<EstadoNotificacion>
+    + cambiarEstadoActual(nuevoTipo: TipoEstadoNotificacion): void
+    + marcarComoCompletada(): void
+    + marcarComoFallida(): void
+}
+
+class EstadoNotificacion {
+    - id: Long
+    - tipo: TipoEstadoNotificacion
+    - horaDeEstado: LocalDateTime
+}
+
+enum TipoEstadoNotificacion <<enum>> {
+    PENDIENTE
+    COMPLETADA
+    FALLIDA
+    LEIDA
+}
+
+class ContactoFactory {
+    + crearContacto(medio: String, destino: String): MedioDeContacto
+}
+
+interface MedioDeContacto <<interface>> {
+    + esDestinoValido(medioDeContacto: String): boolean
+    + getValor(): String
+}
+
+class ContactoEmail implements MedioDeContacto {
+    - email: String
+    + esDestinoValido(direccionEmail: String): boolean
+    + getValor(): String
+}
+
+class ContactoSMS implements MedioDeContacto{
+    - numeroTelefono: String
+    + esDestinoValido(telefono: String): boolean
+    + getValor(): String
+}
+
+class ContactoWhatsApp implements MedioDeContacto{
+    - numeroTelefono: String
+    + esDestinoValido(telefono: String): boolean
+    + getValor(): String
+}
+
+interface Notificador <<interface>> {
+    + notificar(notificacion: Notificacion, destinatario: MedioDeContacto): void
+    + medio(): String
+}
+
+class NotificadorEmail implements Notificador {
+    + notificar(notificacion: Notificacion, destinatario: MedioDeContacto): void
+    + medio(): String
+}
+
+class NotificadorSMS implements Notificador{
+    + notificar(notificacion: Notificacion, destinatario: MedioDeContacto): void
+    + medio(): String
+}
+
+class NotificadorWhatsApp implements Notificador{
+    + notificar(notificacion: Notificacion, destinatario: MedioDeContacto): void
+    + medio(): String
+}
+
+Notificacion *--> "*" EstadoNotificacion
+EstadoNotificacion -> TipoEstadoNotificacion
+
+Notificador .> Notificacion
+Notificador .> MedioDeContacto
+ContactoFactory .> MedioDeContacto
+@enduml

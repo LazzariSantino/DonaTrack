@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+    <!-- Una fila del lote. b es el BienForm (null en la plantilla) e i su posición en la lista. -->
+    <fieldset th:fragment="filaDeBien(b, i)" class="bien-fila"
+              th:with="cond=${b == null or b.subcategoriaId == null ? null : condicionPorSubcategoria[b.subcategoriaId]},
+                       bien=${b == null ? bienVacio : b}">
+      <legend>Bien <span class="bien-numero" th:text="${b == null ? '' : i + 1}">1</span></legend>
+      <button type="button" class="quitar-bien" aria-label="Quitar este bien"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7 h16"/><path d="M10 11 v6 M14 11 v6"/><path d="M6 7 l1 13 h10 l1 -13"/><path d="M9 7 V4 h6 v3"/></svg> Quitar</button>
+      <div class="bien-fila-cuerpo">
+        <div class="grid bien-datos">
+          <div class="f">
+            <label th:for="|b${i}-categoria|">Categoría <span class="req">*</span></label>
+            <select class="bien-categoria" th:id="|b${i}-categoria|" th:name="|bienes[${i}].categoria|" form="form-registro" required>
+              <option value="">Seleccionar</option>
+              <option th:each="cat : ${categorias}" th:value="${cat.nombre()}" th:text="${cat.nombre()}" th:selected="${cat.nombre() == bien.categoria}">Alimentos</option>
+            </select>
+          </div>
+          <div class="f">
+            <label th:for="|b${i}-subcategoria|">Subcategoría <span class="req">*</span></label>
+            <select class="bien-subcategoria" th:id="|b${i}-subcategoria|" th:name="|bienes[${i}].subcategoriaId|" form="form-registro" required><option value="">Elegí primero una categoría</option><optgroup th:each="grupo : ${subcategoriasPorCategoria}" th:label="${grupo.key}"><option th:each="sub : ${grupo.value}" th:value="${sub.id()}" th:data-condicion="${sub.condicion()}" th:text="${sub.nombre()}" th:selected="${sub.id() == bien.subcategoriaId}">Arroz</option></optgroup></select>
+            <small class="f-error" th:if="${b != null and #fields.hasErrors('bienes[' + i + '].subcategoriaId')}" th:text="${#strings.listJoin(#fields.errors('bienes[' + i + '].subcategoriaId'), '. ')}">Revisá este dato</small>
+          </div>
+          <div class="f full">
+            <label th:for="|b${i}-desc|">Descripción del bien <span class="req">*</span></label>
+            <input th:id="|b${i}-desc|" th:name="|bienes[${i}].descripcion|" th:value="${bien.descripcion}" form="form-registro" required maxlength="255" type="text" placeholder="Sillas de madera">
+            <small class="f-error" th:if="${b != null and #fields.hasErrors('bienes[' + i + '].descripcion')}" th:text="${#strings.listJoin(#fields.errors('bienes[' + i + '].descripcion'), '. ')}">Revisá este dato</small>
+          </div>
+          <div class="f">
+            <label th:for="|b${i}-cant|">Cantidad <span class="req">*</span></label>
+            <input th:id="|b${i}-cant|" th:name="|bienes[${i}].cantidad|" th:value="${bien.cantidad}" form="form-registro" required type="number" min="0.01" step="any" placeholder="6">
+            <small class="f-error" th:if="${b != null and #fields.hasErrors('bienes[' + i + '].cantidad')}" th:text="${#strings.listJoin(#fields.errors('bienes[' + i + '].cantidad'), '. ')}">Revisá este dato</small>
+          </div>
+          <div class="f">
+            <label th:for="|b${i}-unidad|">Unidad <span class="req">*</span></label>
+            <select th:id="|b${i}-unidad|" th:name="|bienes[${i}].unidad|" form="form-registro" required><option value="">Seleccionar</option><option th:each="u : ${unidades}" th:value="${u.codigo()}" th:text="${u.etiqueta()}" th:selected="${u.codigo() == bien.unidad}">Unidades</option></select>
+            <small class="f-error" th:if="${b != null and #fields.hasErrors('bienes[' + i + '].unidad')}" th:text="${#strings.listJoin(#fields.errors('bienes[' + i + '].unidad'), '. ')}">Revisá este dato</small>
+          </div>
+
+          <div class="f" data-para="DURABLE" th:hidden="${cond != 'DURABLE'}">
+            <span class="f-label" th:id="|b${i}-lbl-estado|">¿Es nuevo o usado? <span class="req">*</span></span>
+            <div class="chips" role="radiogroup" th:attr="aria-labelledby=|b${i}-lbl-estado|">
+              <button type="button" class="chip estado-bien" data-estado="NUEVO" role="radio" th:attr="aria-checked=${!bien.esUsado()}">Nuevo</button>
+              <button type="button" class="chip estado-bien" data-estado="USADO" role="radio" th:attr="aria-checked=${bien.esUsado()}">Usado</button>
+            </div>
+            <input type="hidden" class="bien-estado" th:name="|bienes[${i}].estadoFisico|" th:value="${bien.estadoFisico}" form="form-registro" th:disabled="${cond != 'DURABLE'}">
+            <small class="f-error" th:if="${b != null and #fields.hasErrors('bienes[' + i + '].estadoFisico')}" th:text="${#strings.listJoin(#fields.errors('bienes[' + i + '].estadoFisico'), '. ')}">Revisá este dato</small>
+          </div>
+
+          <div class="f" data-para="PERECEDERO" th:hidden="${cond != 'PERECEDERO'}">
+            <label th:for="|b${i}-vence|">Fecha de vencimiento <span class="req">*</span></label>
+            <input th:id="|b${i}-vence|" th:name="|bienes[${i}].fechaDeVencimiento|" th:value="${bien.fechaDeVencimiento}" form="form-registro" th:disabled="${cond != 'PERECEDERO'}" th:min="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}" required type="date">
+            <small class="f-error" th:if="${b != null and #fields.hasErrors('bienes[' + i + '].fechaDeVencimiento')}" th:text="${#strings.listJoin(#fields.errors('bienes[' + i + '].fechaDeVencimiento'), '. ')}">Revisá este dato</small>
+          </div>
+
+        </div>
+        <div class="f bien-foto">
+          <span class="f-label">Foto del bien <span class="opcional">(opcional)</span></span>
+          <div th:replace="~{layout/base :: zonaDeFotos(|b${i}-foto|, |bienes[${i}].foto|, 'form-registro', 'Elegir o arrastrar la foto del bien', ${reglasDeFotos.maximoPorBien()}, ${reglasDeFotos.megas()}, false)}"></div>
+        </div>
+      </div>
+    </fieldset>
+</body>
+</html>

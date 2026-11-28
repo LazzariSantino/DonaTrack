@@ -1,0 +1,71 @@
+# Alerta de servicio caído: si Prometheus no puede leer las métricas de un servicio (o de
+# RabbitMQ) durante 30 segundos, Grafana avisa por Discord al canal de ALERTAS_DISCORD_WEBHOOK_URL,
+# que es del equipo y no el de la difusión de insignias. Cuando vuelve, avisa que se resolvió.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: Discord del equipo
+    receivers:
+      - uid: discord-equipo
+        type: discord
+        settings:
+          url: ${ALERTAS_DISCORD_WEBHOOK_URL}
+          use_discord_username: false
+          title: '{{ if eq .Status "firing" }}Servicio caído{{ else }}Servicio recuperado{{ end }}'
+          message: |-
+            {{ range .Alerts }}{{ if eq .Status "firing" }}🔴 {{ .Labels.job }} no responde desde las {{ .StartsAt.Local.Format "15:04:05" }}.{{ else }}🟢 {{ .Labels.job }} volvió a responder a las {{ .EndsAt.Local.Format "15:04:05" }}.{{ end }}
+            {{ end }}
+
+policies:
+  - orgId: 1
+    receiver: Discord del equipo
+    group_by: ['alertname', 'job']
+    group_wait: 5s
+    group_interval: 30s
+    repeat_interval: 1h
+
+groups:
+  - orgId: 1
+    name: Disponibilidad
+    folder: DonaTrack
+    interval: 10s
+    rules:
+      - uid: servicio-caido
+        title: Servicio caído
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 60
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: 1 - up
+              instant: true
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0.5]
+        noDataState: OK
+        execErrState: Error
+        for: 30s
+        labels:
+          severidad: critica
+        annotations:
+          summary: '{{ $labels.job }} está caído'
+          description: Prometheus no puede leer las métricas de {{ $labels.job }} desde hace al menos 30 segundos.

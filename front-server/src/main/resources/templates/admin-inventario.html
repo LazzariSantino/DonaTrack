@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: cabeza('Inventario — DonaTrack', 'Revisá el stock y actualizá el estado de las donaciones, por ejemplo cuando vencen.', true, false)}"></head>
+<body class="admin" data-perfil="admin">
+<a class="skip" href="#contenido">Saltar al contenido principal</a>
+
+<header th:replace="~{layout/base :: cabeceraDelPanel}"></header>
+<div th:replace="~{layout/base :: avisoFlash}"></div>
+
+<div class="admin-layout">
+  <nav th:replace="~{layout/base :: ladoAdmin('inventario')}"></nav>
+
+  <main class="main-admin" id="contenido">
+    <nav class="crumbs" aria-label="Ruta">
+      <a th:href="@{/panel}">Panel de control</a>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6 l6 6 l-6 6"/></svg>Inventario
+    </nav>
+    <div class="page-head">
+      <div>
+        <h1>Inventario del depósito</h1>
+        <p>Revisá el stock y actualizá el estado de las donaciones, por ejemplo cuando vencen.</p>
+      </div>
+      
+    </div>
+
+    <form class="aviso" th:if="${entidadesSinUbicar > 0}" th:action="@{/admin/entidades/ubicar}" method="post">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10 c0 6 -9 12 -9 12 s-9 -6 -9 -12 a9 9 0 0 1 18 0 Z"/><circle cx="12" cy="10" r="3"/></svg>
+      <p><b th:text="${entidadesSinUbicar == 1} ? '1 entidad no está ubicada en el mapa.' : ${entidadesSinUbicar} + ' entidades no están ubicadas en el mapa.'">2 entidades no están ubicadas en el mapa.</b> Se ubican a partir de su dirección, de a una por segundo.</p>
+      <button type="submit" class="btn-sm bs-ghost">Ubicar en el mapa las entidades sin coordenadas</button>
+    </form>
+
+    <div class="box">
+      <div class="box-h">
+        <span class="n">1</span>
+        <div><h2>Buscar en el depósito</h2><p class="sub">Filtrá para encontrar las donaciones que necesitás revisar.</p></div>
+      </div>
+      <div class="box-b">
+        <div class="buscador">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20 l-4.2 -4.2"/></svg>
+          <label class="sr-only" for="buscar-inv">Buscar donación</label>
+          <input id="buscar-inv" type="search" placeholder="Buscar por ID, descripción o ubicación…" autocomplete="off">
+        </div>
+        <form th:action="@{/admin/inventario}" method="get">
+        <div class="filtros">
+          <div class="f"><label for="fi-tipo">Tipo de bien</label>
+            <select id="fi-tipo" name="categoria" onchange="this.form.submit()"><option value="">Todos</option><option th:each="cat : ${categorias}" th:value="${cat.nombre()}" th:text="${cat.nombre()}" th:selected="${filtros.tieneCategoria(cat.nombre())}">Alimentos</option></select></div>
+          <div class="f"><label for="fi-desde">Recibida desde</label><input id="fi-desde" type="date"></div>
+          <div class="f"><label for="fi-hasta">Recibida hasta</label><input id="fi-hasta" type="date"></div>
+          <div class="f"><label for="fi-ubic">Ubicación</label><input id="fi-ubic" type="text" placeholder="Estante A3"></div>
+          <div class="f"><label for="fi-estado">Estado actual</label>
+            <select id="fi-estado" name="estado" onchange="this.form.submit()"><option value="">Todos</option><option th:each="codigo : ${estados}" th:value="${codigo}" th:text="${etiquetasDeEstado.get(codigo)}" th:selected="${filtros.esElEstado(codigo)}">En depósito</option></select></div>
+        </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-h">
+        <span class="n">2</span>
+        <div><h2>Donaciones en inventario</h2><p class="sub">Seleccioná una o varias para cambiarles el estado.</p></div>
+        <div class="right" th:if="${vencidas > 0}"><span class="pill p-warn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9 v4"/><path d="M12 17 h.01"/><path d="M10.3 3.9 1.9 18.4 a2 2 0 0 0 1.7 3 h16.8 a2 2 0 0 0 1.7 -3 L13.7 3.9 a2 2 0 0 0 -3.4 0 Z"/></svg> <th:block th:text="${vencidas == 1 ? '1 vencida' : vencidas + ' vencidas'}">2 vencidas</th:block></span></div>
+      </div>
+      <p class="cuenta-filtro cuenta-de-tabla" id="cuenta-inv" role="status" th:text="${paginador.total() == 1 ? '1 donación en inventario' : paginador.total() + ' donaciones en inventario'}">7 donaciones en inventario</p>
+      <p class="vacio" id="sin-inv" th:if="${#lists.isEmpty(donaciones)}">Ninguna donación coincide con estos filtros.<br>Probá quitando alguno.</p>
+      <div class="tabla-scroll" th:unless="${#lists.isEmpty(donaciones)}">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th class="check-td"><button type="button" class="cbx" id="check-todos" role="checkbox" aria-checked="false" aria-label="Seleccionar todas"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 L9 17 L4 12"/></svg></button></th>
+              <th>ID</th><th>Tipo</th><th>Descripción</th><th>Cantidad</th><th>Recibida</th><th>Vence</th><th>Ubicación</th><th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-inv">
+            <tr class="fila-donacion" th:each="donacion : ${donaciones}" th:data-detalle="'detalle-' + ${donacion.donacionId()}" th:data-tipo="${donacion.categoria()}" th:data-estado="${donacion.estadoLegible()}" data-ubic=""
+                th:data-fecha="${donacion.fechaDeAlta != null} ? ${#temporals.format(donacion.fechaDeAlta, 'yyyy-MM-dd')} : ''">
+              <td class="check-td"><button type="button" class="cbx fila-check" role="checkbox" aria-checked="false" aria-label="Seleccionar DON-1234" th:attr="aria-label='Seleccionar ' + ${donacion.codigo()},data-id=${donacion.donacionId()}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 L9 17 L4 12"/></svg></button></td>
+              <td class="id" th:text="${donacion.codigo()}">DON-1234</td>
+              <td><span class="bien"><img class="bi bi-foto" th:if="${donacion.foto() != null}" th:src="${donacion.foto()}" alt="" width="30" height="30" loading="lazy"><span class="bi ic-sky" aria-hidden="true" th:unless="${donacion.foto() != null}"><th:block th:replace="~{layout/base :: dibujoDeCategoria(${donacion.categoria()}, 16)}"></th:block></span><th:block th:text="${donacion.categoria()} ?: '—'">Alimentos</th:block></span></td>
+              <td><button type="button" class="ver-donacion" th:text="${donacion.bienDonado()}" th:aria-label="${donacion.bienDonado()} + ' (ver el detalle de ' + ${donacion.codigo()} + ')'">50 kg de frutas y verduras frescas</button></td>
+              <td class="num" th:text="${#numbers.formatDecimal(donacion.cantidadTotal(), 1, 0)} + ' ' + ${donacion.unidad()}">50 kg</td>
+              <td class="num" th:text="${donacion.fechaDeAlta != null} ? ${#temporals.format(donacion.fechaDeAlta, 'dd/MM/yyyy')} : '—'">15/08/2026</td>
+              <td class="num" th:text="${donacion.fechaDeVencimiento != null} ? ${#temporals.format(donacion.fechaDeVencimiento, 'dd/MM/yyyy')} : '—'">30/08/2026</td>
+              <td th:text="'—'">Estante A3</td>
+              <td><span class="pill" th:classappend="${donacion.claseDelChip()}" th:text="${donacion.estadoLegible()}">En depósito</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <template th:each="donacion : ${donaciones}" th:id="'detalle-' + ${donacion.donacionId()}" th:data-titulo="'Donación ' + ${donacion.codigo()}">
+        <div class="ficha">
+          <div><span>Tipo</span><b th:text="${donacion.categoriaYSubcategoria()}">Alimentos · Frutas</b></div>
+          <div><span>Estado</span><b><span class="pill" th:classappend="${donacion.claseDelChip()}" th:text="${donacion.estadoLegible()}">En depósito</span></b></div>
+          <div><span>Donante</span><b th:text="${donacion.donante()} ?: '—'">Supermercado "El Sol"</b></div>
+          <div><span>Entidad beneficiaria</span><b th:text="${donacion.entidadBeneficiaria()} ?: 'Sin asignar'">Comedor Los Girasoles</b></div>
+          <div><span>Recibida</span><b th:text="${donacion.fechaDeAlta != null} ? ${#temporals.format(donacion.fechaDeAlta, 'dd/MM/yyyy HH:mm')} : '—'">15/08/2026</b></div>
+          <div><span>Vence</span><b th:text="${donacion.fechaDeVencimiento != null} ? ${#temporals.format(donacion.fechaDeVencimiento, 'dd/MM/yyyy')} : 'No vence'">30/08/2026</b></div>
+          <div th:if="${donacion.estadoFisico() != null}"><span>Estado físico</span><b th:text="${#strings.capitalize(#strings.toLowerCase(donacion.estadoFisico()))}">Nuevo</b></div>
+          <div><span>Cantidad total</span><b th:text="${donacion.cantidadConUnidad()}">50 kg</b></div>
+        </div>
+        <ul class="bienes-detalle">
+          <li th:each="bien : ${donacion.bienes()}" th:with="conFoto=${bien.foto() != null and !#strings.isEmpty(bien.foto())}">
+            <img th:if="${conFoto}" th:src="${bien.foto()}" th:alt="'Foto de ' + ${bien.descripcion()}" loading="lazy">
+            <span class="sin-foto" th:unless="${conFoto}" aria-hidden="true"><th:block th:replace="~{layout/base :: dibujoDeCategoria(${donacion.categoria()}, 28)}"></th:block></span>
+            <div><b th:text="${bien.resumen()}">50 kg de frutas</b><span class="hint" th:unless="${conFoto}">Sin foto</span></div>
+          </li>
+        </ul>
+      </template>
+      <nav th:replace="~{layout/base :: paginador(${paginador})}"></nav>
+
+      <div class="sel-bar">
+        <span class="cuenta-sel" id="cuenta-sel">Ninguna donación seleccionada</span>
+        <span class="crece"></span>
+        <div class="f f-observaciones">
+          <label for="obs-estado">Observaciones <span class="opc">(obligatorias si la entrega falló)</span></label>
+          <input id="obs-estado" name="observaciones" form="form-estado" type="text" placeholder="Por ejemplo: el depósito estaba cerrado">
+        </div>
+        <div class="f">
+          <label for="nuevo-estado">Nuevo estado</label>
+          <select id="nuevo-estado" name="cambio" form="form-estado" required>
+            <option value="">Nuevo estado a aplicar…</option>
+            <option th:each="c : ${cambiosDeEstado}" th:value="${c.name()}" th:text="${c.etiqueta}">Lista para entregar</option>
+          </select>
+        </div>
+        <button type="submit" class="btn-sm bs-primary" id="btn-aplicar-estado" form="form-estado" disabled>Actualizar estado</button>
+        <form id="form-estado" th:action="@{/admin/inventario/estado}" method="post"></form>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="modal-fondo" id="modal-donacion" data-open="false" role="dialog" aria-modal="true" aria-labelledby="modal-donacion-titulo">
+  <div class="modal modal-angosto">
+    <div class="modal-h">
+      <h2 id="modal-donacion-titulo">Donación</h2>
+      <button type="button" class="cerrar" data-cerrar-modal aria-label="Cerrar"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>
+    </div>
+    <div class="modal-b" id="modal-donacion-cuerpo"></div>
+  </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/admin.js}"></script>
+</body>
+</html>

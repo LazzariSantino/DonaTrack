@@ -1,0 +1,107 @@
+name: donatrack-e2e
+
+services:
+  mongo:
+    container_name: donatrack-e2e-mongo
+    restart: "no"
+    ports: !reset []
+
+  mysql:
+    container_name: donatrack-e2e-mysql
+    restart: "no"
+    ports: !override
+      - "13307:3306"
+
+  rabbitmq:
+    container_name: donatrack-e2e-rabbitmq
+    restart: "no"
+    ports: !override
+      - "15673:15672"
+
+  auth-service:
+    restart: "no"
+    container_name: donatrack-e2e-auth-service
+    environment:
+      ADMIN_USERNAME: admin
+      ADMIN_EMAIL: admin@e2e.donatrack.local
+      ADMIN_PASSWORD: e2e-admin-1234
+
+  donaciones-service:
+    restart: "no"
+    container_name: donatrack-e2e-donaciones-service
+
+  notificaciones-service:
+    restart: "no"
+    container_name: donatrack-e2e-notificaciones-service
+    environment:
+      TWILIO_ACCOUNT_SID: ""
+      TWILIO_AUTH_TOKEN: ""
+      BREVO_API_KEY: ""
+      NOTIFICACIONES_ENVIO_SIMULADO: "false"
+      REINTENTOS_ESPERA: PT10M
+
+  incentivos-service:
+    restart: "no"
+    container_name: donatrack-e2e-incentivos-service
+
+  logistica-service:
+    restart: "no"
+    container_name: donatrack-e2e-logistica-service
+    environment:
+      API_RUTAS_MOCK_ENABLED: "true"
+
+  gps-simulador:
+    restart: "no"
+    container_name: donatrack-e2e-gps-simulador
+
+  discovery-service:
+    restart: "no"
+    container_name: donatrack-e2e-discovery-service
+    ports: !reset []
+
+  api-gateway:
+    restart: "no"
+    container_name: donatrack-e2e-api-gateway
+    ports: !reset []
+
+  front-server:
+    restart: "no"
+    container_name: donatrack-e2e-front-server
+    # Playwright entra muchas veces y desde una sola IP: con los límites reales se frenaría a sí mismo.
+    environment:
+      LIMITE_INGRESOS_POR_MINUTO: "100000"
+      LIMITE_ALTAS_POR_MINUTO: "100000"
+      LIMITE_PAGINAS_POR_MINUTO: "100000"
+    ports: !override
+      - "18085:8085"
+
+  n8n:
+    restart: "no"
+    container_name: donatrack-e2e-n8n
+    ports: !reset []
+
+  prometheus:
+    restart: "no"
+    container_name: donatrack-e2e-prometheus
+    ports: !reset []
+
+  tempo:
+    restart: "no"
+    container_name: donatrack-e2e-tempo
+    ports: !reset []
+    volumes: !override
+      - ./docker/observabilidad/tempo/tempo.yml:/etc/tempo.yaml:ro
+
+  loki:
+    restart: "no"
+    container_name: donatrack-e2e-loki
+    ports: !reset []
+
+  grafana:
+    restart: "no"
+    container_name: donatrack-e2e-grafana
+    ports: !reset []
+
+  # El entorno de pruebas no reinicia contenedores solo (restart: "no"): autoheal queda apagado.
+  autoheal:
+    profiles: ["autoheal"]

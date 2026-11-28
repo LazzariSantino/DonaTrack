@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: cabeza('Panel de la entidad — DonaTrack', 'Lo que pediste, lo que te asignaron y lo que está por llegar.', true, false)}"></head>
+<body class="panel" data-perfil="entidad">
+<a class="skip" href="#contenido">Saltar al contenido principal</a>
+
+<header th:replace="~{layout/base :: cabeceraDelPanel}"></header>
+<div th:replace="~{layout/base :: avisoFlash}"></div>
+
+<div class="panel-layout">
+  <nav th:replace="~{layout/base :: ladoEntidad('inicio')}"></nav>
+
+  <main class="main-admin" id="contenido">
+    <nav class="crumbs" aria-label="Ruta">
+      <a th:href="@{/panel}">Panel principal</a>
+      
+    </nav>
+    <div class="page-head">
+      <div><h1 th:text="${perfilActivo.nombre()}">Comedor Los Girasoles</h1><p>Lo que pediste, lo que te asignaron y lo que está por llegar.</p></div>
+      
+    </div>
+
+    <div class="kpis">
+      <div class="kpi">
+        <span class="ic ic-coral" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5 v14"/><path d="M5 12 h14"/></svg></span>
+        <b th:text="${necesidadesPublicadas}">0</b><span>necesidades publicadas</span>
+      </div>
+      <div class="kpi">
+        <span class="ic ic-sky" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8 L12 3 L21 8 L21 18 L12 22 L3 18 Z"/><path d="M3 8 L12 12 L21 8"/><path d="M12 12 L12 22"/></svg></span>
+        <b th:text="${asignadas}">0</b><span>donaciones asignadas</span>
+      </div>
+      <div class="kpi">
+        <span class="ic ic-gold" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 V7 a1 1 0 0 1 1 -1 h9 v11"/><path d="M13 9 h4 l4 4 v4 h-8"/><circle cx="7.5" cy="17.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/></svg></span>
+        <b th:text="${enCamino}">0</b><span>entregas en camino</span>
+      </div>
+      <div class="kpi">
+        <span class="ic ic-teal" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 L9 17 L4 12"/></svg></span>
+        <b th:text="${recibidasConfirmadas}">0</b><span>recepciones en total</span>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-h">
+        <div><h2>Donaciones que están por llegar</h2></div>
+        <div class="right"><a class="btn-sm bs-ghost" th:href="@{/entidad/seguimiento}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 V7 a1 1 0 0 1 1 -1 h9 v11"/><path d="M13 9 h4 l4 4 v4 h-8"/><circle cx="7.5" cy="17.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/></svg> Seguir en el mapa</a></div>
+      </div>
+      <div class="tabla-scroll">
+        <table class="tabla">
+          <thead><tr><th>ID</th><th>Bien</th><th>Donante</th><th>Estado</th><th>Llega</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+          <tbody>
+            <tr th:each="donacion : ${ultimas}">
+              <td class="id" th:text="${donacion.codigo()}">DON-1244</td>
+              <td th:text="${donacion.bienDonado()}">120 packs de fideos secos</td>
+              <td th:text="${donacion.donante()} ?: '—'">Juan Pérez</td>
+              <td><span class="pill" th:classappend="${donacion.claseDelChip()}" th:text="${donacion.estadoLegible()}">En traslado</span></td>
+              <td class="num" th:text="${donacion.fechaUltimoEstado != null} ? ${#temporals.format(donacion.fechaUltimoEstado, 'dd/MM HH:mm')} : '—'">—</td>
+              <td><a th:href="@{/entidad/donaciones}" style="font-family:var(--fd);font-weight:700;font-size:13.5px">Ver</a></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(ultimas)}"><td colspan="6">Todavía no te asignaron donaciones.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-h">
+        <div><h2>Necesidades sin cubrir</h2><p class="sub">Cuanto más precisas, mejor las puede emparejar el algoritmo.</p></div>
+        <div class="right"><a class="btn-sm bs-coral" th:href="@{/entidad/necesidades}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5 v14"/><path d="M5 12 h14"/></svg> Registrar necesidad</a></div>
+      </div>
+      <div class="box-b">
+        <div class="tabla-scroll">
+          <table class="tabla">
+            <thead><tr><th>Subcategoría</th><th>Tipo</th><th>Requerido</th><th>Asignado</th><th>Recibido</th><th>Estado</th><th>Se renueva</th></tr></thead>
+            <tbody>
+              <tr th:each="necesidad : ${necesidades}">
+                <td><b class="dato-destacado" th:text="${necesidad.subcategoriaNombre()} ?: ${necesidad.descripcion()}">Fideos secos</b></td>
+                <td th:text="${necesidad.esPeriodica()} ? 'Recurrente (' + ${necesidad.periodicidad()} + ')' : 'Extraordinaria'">Extraordinaria</td>
+                <td class="num" th:text="${necesidad.cantidadConUnidad()}">100</td>
+                <td class="num" th:text="${necesidad.cantidadAsignadaConUnidad()}">18 unidades</td>
+                <td class="num" th:text="${necesidad.recibidoDeLoPedido()} + ' · ' + ${necesidad.porcentajeCobertura()} + ' %'">10 de 30 unidades · 33 %</td>
+                <td><span class="pill" th:classappend="${necesidad.claseDelChip()}" th:text="${necesidad.estadoLegible()}">Abierta</span></td>
+                <td class="num" th:text="${necesidad.proximaRenovacion() != null} ? ${#temporals.format(necesidad.proximaRenovacion(), 'dd/MM/yyyy')} : '—'">—</td>
+              </tr>
+              <tr th:if="${necesidadesAbiertas == 0}"><td colspan="7">No tenés necesidades sin cubrir.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/entidad.js}"></script>
+<script th:src="@{/js/notificaciones.js}"></script>
+</body>
+</html>

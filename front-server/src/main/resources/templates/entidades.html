@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: cabeza('Entidades beneficiarias — DonaTrack', 'Conocé las entidades beneficiarias registradas en DonaTrack.', true, true)}"></head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido principal</a>
+
+<header th:replace="~{layout/base :: cabeceraPublica}"></header>
+
+<main id="contenido" style="background:var(--off);padding:44px 0 80px">
+  <div class="wrap">
+    <div class="page-head">
+      <div><h1 style="font-size:34px;font-weight:800;color:var(--navy-deep)">Entidades beneficiarias</h1>
+      <p style="margin-top:10px;font-size:17px;color:var(--ink-2);max-width:70ch">Las organizaciones que reciben donaciones a través de DonaTrack. Todas están registradas y verificadas por UTN Solidaria.</p></div>
+    </div>
+
+    <th:block th:replace="~{entidades :: listado('/entidades')}"></th:block>
+
+  </div>
+</main>
+
+<footer th:replace="~{layout/base :: pie}"></footer>
+
+<th:block th:if="false">
+    <th:block th:fragment="listado(urlBase)">
+    <div class="box box-de-filtros">
+      <div class="box-b">
+        <form th:action="@{${urlBase}}" method="get">
+          <input type="hidden" name="tipo" th:value="${listado.tipo()}" th:if="${!listado.sinTipo()}">
+          <div class="buscador">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20 l-4.2 -4.2"/></svg>
+            <label class="sr-only" for="buscar-entidad">Buscar entidad</label>
+            <input id="buscar-entidad" name="buscar" type="search" placeholder="Buscar por nombre o barrio…" autocomplete="off" th:value="${listado.buscar()}">
+          </div>
+        </form>
+        <div class="chips" role="group" aria-label="Filtrar por tipo de entidad">
+          <a class="chip filtro-entidad" th:href="@{${urlBase}(buscar=${listado.buscar()})}" th:attr="aria-current=${listado.sinTipo()}">Todas <span class="cnt" th:text="${listado.total()}">0</span></a>
+          <a class="chip filtro-entidad" th:each="t : ${tiposDeEntidad}" th:href="@{${urlBase}(buscar=${listado.buscar()},tipo=${t.codigo()})}"
+             th:attr="aria-current=${t.codigo() == listado.tipo()}"><span th:text="${t.etiqueta()}">Comedores</span> <span class="cnt" th:text="${listado.cuantasDe(t.codigo())}">0</span></a>
+        </div>
+      </div>
+    </div>
+
+    <div class="mapa-caja mapa-de-entidades">
+      <div class="mapa">
+        <div id="mapa-real" class="mapa-real" role="region"
+             th:attr="data-puntos=${listado.puntosDelMapa()},aria-label=${etiquetaDelMapa}"></div>
+      </div>
+      <div class="mapa-leyenda">
+        <div><span class="m m-lugar" aria-hidden="true"></span> Entidad beneficiaria</div>
+      </div>
+    </div>
+
+    <p class="cuenta-listado" id="cuenta-entidades" role="status" th:text="${listado.coincidencias()} + (${listado.coincidencias()} == 1 ? ' entidad registrada' : ' entidades registradas')">6 entidades registradas</p>
+
+      <div class="entidades" id="lista-entidades" th:unless="${#lists.isEmpty(listado.coincidentes())}">
+        <article class="entidad-card" th:each="entidad : ${listado.coincidentes()}">
+          <div class="entidad-img" th:classappend="${entidad.claseDeLaFoto()}">
+            <span class="tipo"><span class="pill" th:classappend="${entidad.claseDelChip()}" th:text="${entidad.tipoLegible()}">Comedor</span></span>
+          </div>
+          <div class="entidad-b">
+            <b th:text="${entidad.razonSocial()}">Comedor Los Girasoles</b>
+            <p class="mision-txt" th:text="${entidad.direccion()}">Barracas, CABA</p>
+            <div class="entidad-datos">
+              <div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10 c0 6 -9 12 -9 12 s-9 -6 -9 -12 a9 9 0 0 1 18 0 Z"/><circle cx="12" cy="10" r="3"/></svg><span th:text="${entidad.ubicacion()}">Barracas, CABA</span></div>
+              <div class="verificada"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 L9 17 L4 12"/></svg>Registrada y verificada</div>
+            </div>
+          </div>
+          <div class="entidad-f">
+            <a class="btn-sm bs-ghost" th:href="@{/mapa(entidad=${entidad.id()})}" style="width:100%">Ver lo que recibió</a>
+          </div>
+        </article>
+      </div>
+      <nav th:replace="~{layout/base :: paginador(${listado.paginador()})}"></nav>
+    <div class="vacio" id="sin-entidades" th:if="${#lists.isEmpty(listado.coincidentes())}">
+      <span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20 l-4.2 -4.2"/></svg></span>
+      <b>Ninguna entidad coincide con la búsqueda</b>
+      <p>Probá con otro nombre o cambiá el filtro de tipo.</p>
+    </div>
+    </th:block>
+</th:block>
+
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/mapa.js}" defer></script>
+</body>
+</html>

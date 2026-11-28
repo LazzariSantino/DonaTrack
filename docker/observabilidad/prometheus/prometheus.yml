@@ -1,0 +1,73 @@
+# Igual que infra/prometheus de la PoC de la cátedra: Prometheus le pide las métricas a cada
+# servicio cada 2 segundos. Los servicios las publican con Micrometer en /actuator/prometheus, en
+# su puerto de gestión, que sólo se alcanza dentro de la red de docker (management.server.port).
+global:
+  scrape_interval: 2s
+  evaluation_interval: 2s
+
+scrape_configs:
+  - job_name: 'donaciones-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['donaciones-service:9080']
+        labels:
+          application: 'donaciones-service'
+
+  - job_name: 'notificaciones-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['notificaciones-service:9081']
+        labels:
+          application: 'notificaciones-service'
+
+  - job_name: 'incentivos-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['incentivos-service:9082']
+        labels:
+          application: 'incentivos-service'
+
+  - job_name: 'logistica-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['logistica-service:9083']
+        labels:
+          application: 'logistica-service'
+
+  - job_name: 'auth-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['auth-service:9084']
+        labels:
+          application: 'auth-service'
+
+  - job_name: 'front-server'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['front-server:9085']
+        labels:
+          application: 'front-server'
+
+  - job_name: 'api-gateway'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['api-gateway:9086']
+        labels:
+          application: 'api-gateway'
+
+  - job_name: 'discovery-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['discovery-service:9761']
+        labels:
+          application: 'discovery-service'
+
+  # No está en la PoC (no tiene RabbitMQ): el plugin rabbitmq_prometheus, activo en la imagen,
+  # publica cuántos mensajes hay en cada cola. /metrics da sólo totales; /metrics/per-object
+  # detalla cada cola.
+  - job_name: 'rabbitmq'
+    metrics_path: '/metrics/per-object'
+    static_configs:
+      - targets: ['rabbitmq:15692']
+        labels:
+          application: 'rabbitmq'

@@ -1,0 +1,32 @@
+# Producción: se suma al compose de siempre.
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Caddy publica el front y el callback del planificador de rutas por HTTPS, con un certificado
+# de Let's Encrypt para DOMINIO que saca y renueva solo.
+services:
+  caddy:
+    image: caddy:2.10
+    container_name: donatrack-caddy
+    restart: unless-stopped
+    environment:
+      DOMINIO: ${DOMINIO:?Definí DOMINIO en el archivo .env (ver .env.example)}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    mem_limit: 128m
+    depends_on:
+      - front-server
+      - api-gateway
+    networks:
+      - donatrack
+
+  notificaciones-service:
+    environment:
+      DONATRACK_URL_PUBLICA: https://${DOMINIO}
+
+volumes:
+  caddy-data:
+  caddy-config:

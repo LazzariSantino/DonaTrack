@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: cabeza('Mis donaciones — DonaTrack', 'Filtrá por estado y por la categoría o subcategoría de los bienes que entregaste.', true, false)}"></head>
+<body class="panel" data-perfil="donante">
+<a class="skip" href="#contenido">Saltar al contenido principal</a>
+
+<header th:replace="~{layout/base :: cabeceraDelPanel}"></header>
+<div th:replace="~{layout/base :: avisoFlash}"></div>
+
+<div class="panel-layout">
+  <nav th:replace="~{layout/base :: ladoDonante('mis-donaciones')}"></nav>
+
+  <main class="main-admin" id="contenido">
+    <nav class="crumbs" aria-label="Ruta">
+      <a th:href="@{/panel}">Inicio</a>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6 l6 6 l-6 6"/></svg>Mis donaciones
+    </nav>
+    <div class="page-head">
+      <div><h1>Mis donaciones realizadas</h1><p>Filtrá por estado y por la categoría o subcategoría de los bienes que entregaste.</p></div>
+      
+    </div>
+
+    <div class="box">
+      <div class="box-h">
+        <div><h2>Filtrar mis donaciones</h2><p class="sub">Los resultados se actualizan a medida que elegís.</p></div>
+        <div class="right"><button type="button" class="btn-sm bs-ghost" id="limpiar-filtros" th:data-url="@{/mis-donaciones}">Limpiar filtros</button></div>
+      </div>
+
+      <div class="filtros-grid">
+        <div class="filtro-col">
+          <h3><span class="n">1</span> Estado</h3>
+          <div class="opciones" role="radiogroup" aria-label="Filtrar por estado">
+            <button type="button" class="opcion radio filtro-estado" data-estado="" role="radio"
+                    th:attr="aria-checked=${filtros.esElEstado('')}"
+                    th:data-url="@{/mis-donaciones(categoria=${filtros.categorias()},subcategoria=${filtros.subcategorias()})}">
+              <span th:replace="~{layout/base :: marcaDeFiltro}"></span>Todos los estados<span class="cant" th:text="${cuantasPorEstado.get('')}">0</span>
+            </button>
+            <button type="button" class="opcion radio filtro-estado" role="radio"
+                    th:each="codigo : ${estados}" th:data-estado="${codigo}"
+                    th:attr="aria-checked=${filtros.esElEstado(codigo)}"
+                    th:data-url="@{/mis-donaciones(estado=${codigo},categoria=${filtros.categorias()},subcategoria=${filtros.subcategorias()})}">
+              <span th:replace="~{layout/base :: marcaDeFiltro}"></span><span th:text="${etiquetasDeEstado.get(codigo)}">En depósito</span><span class="cant" th:text="${cuantasPorEstado.get(codigo)}">0</span>
+            </button>
+          </div>
+        </div>
+        <div class="filtro-col">
+          <h3><span class="n">2</span> Categoría</h3>
+          <div class="opciones" role="group" aria-label="Filtrar por categoría de bien">
+            <button type="button" class="opcion filtro-categoria" role="checkbox"
+                    th:each="cat : ${categorias}" th:data-categoria="${cat.nombre()}"
+                    th:attr="aria-checked=${filtros.tieneCategoria(cat.nombre())}"
+                    th:data-url="@{/mis-donaciones(estado=${filtros.estado()},categoria=${filtros.alternarCategoria(cat.nombre())},subcategoria=${filtros.subcategorias()})}">
+              <span th:replace="~{layout/base :: marcaDeFiltro}"></span>
+              <span th:replace="~{layout/base :: iconoDeCategoria(${cat.nombre()})}"></span><span th:text="${cat.nombre()}">Alimentos</span><span class="cant" th:text="${cuantasPorCategoria.containsKey(cat.nombre())} ? ${cuantasPorCategoria.get(cat.nombre())} : 0">0</span>
+            </button>
+          </div>
+        </div>
+        <div class="filtro-col">
+          <h3><span class="n">3</span> Subcategorías</h3>
+          <div id="subcategorias" aria-live="polite">
+            <p class="sin-cat" th:if="${#maps.isEmpty(subcategoriasPorCategoria)}">Elegí al menos una categoría para ver sus subcategorías.</p>
+            <div class="sub-grupo" th:each="grupo : ${subcategoriasPorCategoria}">
+              <p th:text="${grupo.key}">Alimentos</p>
+              <div class="opciones">
+                <button type="button" class="opcion filtro-sub" role="checkbox"
+                        th:each="sub : ${grupo.value}" th:data-sub="${sub.nombre()}"
+                        th:attr="aria-checked=${filtros.tieneSubcategoria(sub.nombre())}"
+                        th:data-url="@{/mis-donaciones(estado=${filtros.estado()},categoria=${filtros.categorias()},subcategoria=${filtros.alternarSubcategoria(sub.nombre())})}">
+                  <span th:replace="~{layout/base :: marcaDeFiltro}"></span><span th:text="${sub.nombre()}">Arroz</span><span class="cant" th:text="${cuantasPorSubcategoria.containsKey(sub.nombre())} ? ${cuantasPorSubcategoria.get(sub.nombre())} : ''">0</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="activos" id="filtros-activos" th:unless="${filtros.hayAlguno()}" hidden>
+        <span class="txt">Filtros aplicados:</span>
+      </div>
+      <div class="activos" id="filtros-activos" th:if="${filtros.hayAlguno()}">
+        <span class="txt">Filtros aplicados:</span>
+        <span id="tags-filtros" class="tags-filtros">
+          <span class="tag-filtro" th:if="${filtros.estado() != null}">
+            <span th:text="'Estado: ' + ${etiquetasDeEstado.get(filtros.estado())}">Estado: Entregada</span>
+            <a th:href="@{/mis-donaciones(categoria=${filtros.categorias()},subcategoria=${filtros.subcategorias()})}" aria-label="Quitar el filtro de estado">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18"/></svg>
+            </a>
+          </span>
+          <span class="tag-filtro" th:each="cat : ${filtros.categorias()}">
+            <span th:text="${cat}">Alimentos</span>
+            <a th:href="@{/mis-donaciones(estado=${filtros.estado()},categoria=${filtros.alternarCategoria(cat)},subcategoria=${filtros.subcategorias()})}" th:aria-label="'Quitar el filtro ' + ${cat}">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18"/></svg>
+            </a>
+          </span>
+          <span class="tag-filtro" th:each="sub : ${filtros.subcategorias()}">
+            <span th:text="${sub}">Arroz</span>
+            <a th:href="@{/mis-donaciones(estado=${filtros.estado()},categoria=${filtros.categorias()},subcategoria=${filtros.alternarSubcategoria(sub)})}" th:aria-label="'Quitar el filtro ' + ${sub}">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18"/></svg>
+            </a>
+          </span>
+        </span>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-h">
+        <div><h2>Donaciones coincidentes</h2><p class="sub" id="contador-resultados"
+             th:text="${coincidentes} + (${coincidentes} == 1 ? ' donación' : ' donaciones')">12 donaciones</p></div>
+      </div>
+      <div class="tabla-scroll" th:if="${coincidentes > 0}">
+        <table class="tabla">
+          <thead>
+            <tr><th>ID</th><th>Bien donado</th><th>Cantidad</th><th>Estado</th><th>Recorrido</th><th>Entidad beneficiaria</th><th>Fecha</th><th><span class="sr-only">Acciones</span></th></tr>
+          </thead>
+          <tbody id="tbody-donaciones">
+            <th:block th:each="donacion : ${donaciones}">
+            <tr>
+              <td class="id" th:text="${donacion.codigo()}">DON-1235</td>
+              <td>
+                <b class="dato-destacado" th:text="${donacion.subcategoria()} ?: '—'">Arroz</b><br>
+                <span style="font-size:13px;color:var(--ink-3)" th:text="${donacion.bienDonado()}">32 pupitres escolares</span>
+              </td>
+              <td class="num" th:text="${#numbers.formatDecimal(donacion.cantidadTotal(), 1, 0)} + ' ' + ${donacion.unidad()}">32 unidades</td>
+              <td><span class="pill" th:classappend="${donacion.claseDelChip()}" th:text="${donacion.estadoLegible()}">Entregada</span></td>
+              <td>
+                <span class="traza" role="img" th:title="${donacion.estadoLegible()}"
+                      th:aria-label="'Paso ' + ${donacion.pasoDelRecorrido()} + ' de 5'">
+                  <i th:each="paso : ${#numbers.sequence(1, 5)}" th:class="${paso <= donacion.pasoDelRecorrido()} ? 'on' : ''"></i>
+                </span>
+              </td>
+              <td>
+                <span th:if="${donacion.estaAsignada()}" th:text="${donacion.entidadBeneficiaria()}">Escuela N° 14</span>
+                <span th:unless="${donacion.estaAsignada()}" style="color:var(--ink-3)">Sin asignar</span>
+              </td>
+              <td class="num" th:text="${donacion.fechaDeAlta != null} ? ${#temporals.format(donacion.fechaDeAlta, 'dd/MM/yyyy')} : '—'">12/08/2026</td>
+              <td><button type="button" class="ver-detalle-fila" aria-expanded="false"
+                          th:aria-controls="'historial-' + ${donacion.donacionId()}"
+                          style="font-family:var(--fd);font-weight:700;font-size:13.5px;color:var(--coral-deep)">Ver detalle</button></td>
+            </tr>
+            <tr class="detalle-fila" hidden th:id="'historial-' + ${donacion.donacionId()}"
+                th:with="historial=${historiales.get(donacion.donacionId())},fotosDeLaDonacion=${fotos.get(donacion.donacionId())}">
+              <td colspan="8">
+                <div class="detalle-asig">
+                  <dl th:unless="${historial.estaVacio()}">
+                    <th:block th:each="paso : ${historial.pasos()}">
+                      <dt th:text="${paso.estadoLegible()}">En depósito</dt>
+                      <dd><time th:datetime="${paso.fecha()}" th:text="${paso.fechaLegible()}">12/08/2026 10:30</time><th:block th:if="${paso.quienLoHizo() != null}"> · <span th:text="${paso.quienLoHizo()}">Administración</span></th:block><th:block th:if="${paso.tieneMotivo()}"> · <span th:text="${paso.motivo()}">La entidad estaba cerrada</span></th:block></dd>
+                    </th:block>
+                  </dl>
+                  <p class="hint" th:if="${historial.estaVacio()}">No pudimos traer el historial de esta donación. Probá de nuevo en unos minutos.</p>
+                  <div class="fotos-de-la-donacion" th:if="${fotosDeLaDonacion.hayAlguna()}">
+                    <section th:unless="${#lists.isEmpty(fotosDeLaDonacion.delBien())}">
+                      <p class="etiqueta" th:text="${#lists.size(fotosDeLaDonacion.delBien()) == 1} ? 'Tu foto del bien' : 'Tus fotos de los bienes'">Tu foto del bien</p>
+                      <ul class="fotos-miniaturas">
+                        <li th:each="foto, i : ${fotosDeLaDonacion.delBien()}"><a th:href="@{${foto}}" target="_blank" rel="noopener"><img th:src="@{${foto}}" th:alt="'Foto del bien de ' + ${donacion.codigo()}" loading="lazy" width="200" height="150"></a></li>
+                      </ul>
+                    </section>
+                    <section th:unless="${#lists.isEmpty(fotosDeLaDonacion.deLaRecepcion())}">
+                      <p class="etiqueta">Así la recibió la entidad</p>
+                      <ul class="fotos-miniaturas">
+                        <li th:each="foto, i : ${fotosDeLaDonacion.deLaRecepcion()}"><a th:href="@{${foto}}" target="_blank" rel="noopener"><img th:src="@{${foto}}" th:alt="'Foto ' + ${i.count} + ' de la recepción en ' + ${donacion.entidadBeneficiaria()}" loading="lazy" width="200" height="150"></a></li>
+                      </ul>
+                    </section>
+                    <p class="hint" th:if="${fotosDeLaDonacion.recepcionNoDisponible()}">No pudimos traer las fotos de la entrega. Probá de nuevo en unos minutos.</p>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            </th:block>
+          </tbody>
+        </table>
+      </div>
+      <div id="sin-resultados" th:if="${coincidentes == 0}">
+        <div class="vacio">
+          <span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20 l-4.2 -4.2"/></svg></span>
+          <b th:if="${filtros.hayAlguno()}">Ninguna donación coincide con estos filtros</b>
+          <b th:unless="${filtros.hayAlguno()}">Todavía no cargaste ninguna donación</b>
+          <p th:if="${filtros.hayAlguno()}">Probá quitando alguna categoría o cambiando el estado.</p>
+          <p th:unless="${filtros.hayAlguno()}">Cuando lleves algo al depósito, lo vas a ver acá con todo su recorrido.</p>
+        </div>
+      </div>
+      <nav th:replace="~{layout/base :: paginador(${paginador})}"></nav>
+    </div>
+
+  </main>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/donante.js}"></script>
+<script th:src="@{/js/notificaciones.js}"></script>
+</body>
+</html>

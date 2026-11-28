@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: cabeza('Activá tu cuenta — DonaTrack', 'Elegí tu nombre de usuario y tu contraseña para entrar a DonaTrack.', false, false)}"></head>
+<body class="page-form">
+<a class="skip" href="#contenido">Saltar al contenido principal</a>
+
+<header th:replace="~{layout/base :: cabeceraPublica}"></header>
+<div th:replace="~{layout/base :: avisoFlash}"></div>
+
+<main id="contenido">
+<div class="top">
+  <div class="wrap">
+    <h1>Activá tu cuenta</h1>
+    <p>UTN Solidaria te sumó a DonaTrack. Elegí un nombre de usuario y una contraseña para seguir el recorrido de tus donaciones.</p>
+  </div>
+</div>
+
+<div class="shell">
+  <div class="wrap">
+    <div class="fcard narrow" th:unless="${invitacionValida}">
+      <div class="login-body">
+        <p class="aviso aviso-error" role="alert">El enlace no es válido o ya venció. Escribinos a hola@donatrack.org.ar y te mandamos uno nuevo.</p>
+        <p class="login-alt">¿Ya tenés cuenta? <a th:href="@{/login}">Iniciá sesión</a></p>
+      </div>
+    </div>
+
+    <form class="fcard narrow" id="form-vincular" th:if="${invitacionValida and cuentaActiva}" th:action="@{/activar-cuenta/vincular}" method="post" novalidate>
+      <input type="hidden" name="token" th:value="${token}">
+      <div class="login-body">
+        <p class="aviso aviso-error" th:if="${error}" th:text="${error}" role="alert"></p>
+        <p class="aviso aviso-ok" role="status" th:text="'Ya tenés una cuenta con el correo ' + ${registro.email} + '. Entrá con tu usuario y tu contraseña y le sumamos tu perfil de donante.'">Ya tenés una cuenta con el correo ana@mail.com. Entrá con tu usuario y tu contraseña y le sumamos tu perfil de donante.</p>
+        <div class="f">
+          <label for="vincular-usuario">Nombre de usuario <span class="req" aria-hidden="true">*</span></label>
+          <input id="vincular-usuario" name="usuario" th:value="${registro.usuario}" type="text" autocomplete="username" required autofocus>
+        </div>
+        <div class="f">
+          <label for="vincular-password">Contraseña <span class="req" aria-hidden="true">*</span></label>
+          <input id="vincular-password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn b-coral login-cta">
+          Sumar mi perfil de donante
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12 h13"/><path d="M13 6 l6 6 l-6 6"/></svg>
+        </button>
+      </div>
+    </form>
+
+    <form class="fcard narrow" th:if="${invitacionValida and not cuentaActiva}" th:action="@{/activar-cuenta}" th:object="${registro}" method="post" novalidate>
+      <input type="hidden" name="token" th:value="${token}">
+      <div class="login-body">
+        <p class="aviso aviso-error" th:if="${error}" th:text="${error}" role="alert"></p>
+
+        <div class="f">
+          <label for="email">Correo</label>
+          <input id="email" th:field="*{email}" type="email" readonly>
+          <small class="hint">Es el correo con el que te sumaron a DonaTrack.</small>
+        </div>
+        <div class="f">
+          <label for="usuario">Nombre de usuario <span class="req" aria-hidden="true">*</span></label>
+          <input id="usuario" th:field="*{usuario}" th:errorclass="invalido" type="text" autocomplete="username" placeholder="juanperez" required autofocus>
+          <small class="f-error" th:if="${#fields.hasErrors('usuario')}" th:errors="*{usuario}">Revisá este dato</small>
+          <small class="hint">Con este nombre vas a iniciar sesión.</small>
+        </div>
+        <div class="f">
+          <label for="password">Contraseña <span class="req" aria-hidden="true">*</span></label>
+          <input id="password" th:field="*{password}" th:errorclass="invalido" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" required minlength="8">
+          <small class="f-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">Revisá este dato</small>
+        </div>
+        <div class="f">
+          <label for="password2">Confirmar contraseña <span class="req" aria-hidden="true">*</span></label>
+          <input id="password2" th:field="*{password2}" th:errorclass="invalido" type="password" autocomplete="new-password" placeholder="Repetí la contraseña" required minlength="8">
+          <small class="f-error" th:if="${#fields.hasErrors('password2')}" th:errors="*{password2}">Revisá este dato</small>
+        </div>
+
+        <div class="terms">
+          <input type="hidden" id="acepta-terminos" th:field="*{aceptaTerminos}">
+          <button type="button" class="cb" id="acepto" role="checkbox" aria-checked="false" aria-labelledby="terms-text"
+                  data-campo="acepta-terminos" th:attr="aria-checked=${registro.aceptaTerminos}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 L9 17 L4 12"/></svg>
+          </button>
+          <p id="terms-text">Acepto los <a th:href="@{/legales#terminos}" target="_blank" rel="noopener">términos y condiciones</a> y la <a th:href="@{/legales#privacidad}" target="_blank" rel="noopener">política de privacidad</a> de DonaTrack.</p>
+        </div>
+        <small class="f-error" th:if="${#fields.hasErrors('aceptaTerminos')}" th:errors="*{aceptaTerminos}">Tenés que aceptar los términos para crear la cuenta</small>
+
+        <button type="submit" class="btn b-coral login-cta">
+          Activar mi cuenta
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12 h13"/><path d="M13 6 l6 6 l-6 6"/></svg>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+</main>
+
+<footer th:replace="~{layout/base :: pieMinimo}"></footer>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

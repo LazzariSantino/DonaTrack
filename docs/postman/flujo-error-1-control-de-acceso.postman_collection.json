@@ -1,0 +1,529 @@
+{
+  "info": {
+    "name": "DonaTrack — Flujo de Error 1: control de acceso",
+    "description": "Todas las llamadas van al API Gateway (baseUrl), el único punto de entrada al backend. Los 401 los responde el gateway (autenticación en el borde, con las claves públicas de auth-service); los 403 los responde el servicio, que vuelve a validar el token y controla el rol. Antes de correrla: completar adminUsuario/adminContrasenia, donanteUsuario/donanteContrasenia y donacionId. Token vencido: el primer login del admin guarda su access token en tokenVencido; los access tokens duran 15 minutos, así que corriendo la colección otra vez después de ese tiempo, ese token ya está vencido. Mientras ese token no venció, los dos pedidos con token vencido se saltean (así no se crea un chofer de verdad). Para empezar de nuevo, vaciar tokenVencido. En la VM el gateway sólo escucha en 127.0.0.1:8086: abrí antes el túnel con `ssh -L 8086:localhost:8086 …` y dejá baseUrl en http://localhost:8086.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8086"
+    },
+    {
+      "key": "adminUsuario",
+      "value": "admin"
+    },
+    {
+      "key": "adminContrasenia",
+      "value": ""
+    },
+    {
+      "key": "donanteUsuario",
+      "value": "flujo3.donante"
+    },
+    {
+      "key": "donanteContrasenia",
+      "value": "demo-2026"
+    },
+    {
+      "key": "donacionId",
+      "value": "1"
+    },
+    {
+      "key": "tokenAdmin",
+      "value": ""
+    },
+    {
+      "key": "tokenDonante",
+      "value": ""
+    },
+    {
+      "key": "tokenVencido",
+      "value": ""
+    },
+    {
+      "key": "tokenAdulterado",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Login",
+      "item": [
+        {
+          "name": "Login del admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"tokenAdmin\", pm.response.json().accessToken);",
+                  "if (!pm.collectionVariables.get(\"tokenVencido\")) { pm.collectionVariables.set(\"tokenVencido\", pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth-service/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth-service",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreDeUsuario\": \"{{adminUsuario}}\",\n  \"contrasenia\": \"{{adminContrasenia}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login de un donante",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"tokenDonante\", pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth-service/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth-service",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreDeUsuario\": \"{{donanteUsuario}}\",\n  \"contrasenia\": \"{{donanteContrasenia}}\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Sin token → 401",
+      "item": [
+        {
+          "name": "Matchmaking sin token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/donaciones-service/necesidades/ranking/{{donacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones-service",
+                "necesidades",
+                "ranking",
+                "{{donacionId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Alta de chofer en auth sin token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth-service/usuarios/alta-administrativa",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth-service",
+                "usuarios",
+                "alta-administrativa"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreDeUsuario\": \"chofer-postman\",\n  \"email\": \"chofer-postman@donatrack.org\",\n  \"contrasenia\": \"una-contrasenia-valida\",\n  \"rol\": \"CHOFER\",\n  \"personaId\": 999\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Token vencido o adulterado → 401",
+      "item": [
+        {
+          "name": "Matchmaking con token vencido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const t = pm.collectionVariables.get(\"tokenVencido\");",
+                  "const exp = t ? JSON.parse(atob(t.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\"))).exp : 0;",
+                  "if (exp * 1000 > Date.now()) {",
+                  "  console.log(\"tokenVencido todavía no venció: se saltea este pedido. Volvé a correr la carpeta pasados 15 minutos.\");",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenVencido}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/donaciones-service/necesidades/ranking/{{donacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones-service",
+                "necesidades",
+                "ranking",
+                "{{donacionId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Alta de chofer con token vencido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const t = pm.collectionVariables.get(\"tokenVencido\");",
+                  "const exp = t ? JSON.parse(atob(t.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\"))).exp : 0;",
+                  "if (exp * 1000 > Date.now()) {",
+                  "  console.log(\"tokenVencido todavía no venció: se saltea este pedido. Volvé a correr la carpeta pasados 15 minutos.\");",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenVencido}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth-service/usuarios/alta-administrativa",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth-service",
+                "usuarios",
+                "alta-administrativa"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreDeUsuario\": \"chofer-postman\",\n  \"email\": \"chofer-postman@donatrack.org\",\n  \"contrasenia\": \"una-contrasenia-valida\",\n  \"rol\": \"CHOFER\",\n  \"personaId\": 999\n}"
+            }
+          }
+        },
+        {
+          "name": "Matchmaking con la firma del token adulterada",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const partes = pm.collectionVariables.get(\"tokenDonante\").split(\".\");",
+                  "const cuerpo = JSON.parse(atob(partes[1].replace(/-/g, \"+\").replace(/_/g, \"/\")));",
+                  "cuerpo.rol = \"ADMIN\";",
+                  "partes[1] = btoa(JSON.stringify(cuerpo)).replace(/=+$/, \"\").replace(/\\+/g, \"-\").replace(/\\//g, \"_\");",
+                  "pm.collectionVariables.set(\"tokenAdulterado\", partes.join(\".\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdulterado}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/donaciones-service/necesidades/ranking/{{donacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones-service",
+                "necesidades",
+                "ranking",
+                "{{donacionId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Rol incorrecto → 403",
+      "item": [
+        {
+          "name": "Matchmaking con token de donante",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDonante}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/donaciones-service/necesidades/ranking/{{donacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones-service",
+                "necesidades",
+                "ranking",
+                "{{donacionId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Un donante no puede crear donantes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDonante}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/donaciones-service/donantes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones-service",
+                "donantes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"HUMANA\",\n  \"nombre\": \"Otra\",\n  \"apellido\": \"Persona\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Alta de chofer con token de donante",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDonante}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth-service/usuarios/alta-administrativa",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth-service",
+                "usuarios",
+                "alta-administrativa"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreDeUsuario\": \"chofer-postman\",\n  \"email\": \"chofer-postman@donatrack.org\",\n  \"contrasenia\": \"una-contrasenia-valida\",\n  \"rol\": \"CHOFER\",\n  \"personaId\": 999\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Control: el admin sí puede",
+      "item": [
+        {
+          "name": "Matchmaking con token de admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/donaciones-service/necesidades/ranking/{{donacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones-service",
+                "necesidades",
+                "ranking",
+                "{{donacionId}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

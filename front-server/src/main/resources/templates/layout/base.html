@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:fragment="cabeza(titulo, descripcion, conPanel, conMapa)">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title th:text="${titulo}">DonaTrack</title>
+<meta name="description" th:if="${descripcion}" th:content="${descripcion}">
+<link rel="icon" type="image/png" sizes="32x32" th:href="@{/images/favicon-32.png}">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+<link rel="apple-touch-icon" th:href="@{/images/apple-touch-icon.png}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&amp;family=Karla:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" th:href="@{/css/styles.css}">
+<link rel="stylesheet" th:href="@{/css/panel.css}" th:if="${conPanel}">
+<link rel="stylesheet" th:if="${conMapa}" th:href="@{/vendor/leaflet/leaflet.css}">
+<script th:if="${conMapa}" th:src="@{/vendor/leaflet/leaflet.js}" defer></script>
+
+<meta name="_csrf" th:content="${_csrf?.token}">
+<meta name="_csrf_header" th:content="${_csrf?.headerName}">
+</head>
+
+<body>
+
+<a th:fragment="logo(claro)" class="logo" th:href="@{/}" aria-label="DonaTrack — Ir al inicio">
+  <span class="logo-mk" aria-hidden="true">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" th:attr="stroke=${claro} ? '#fff' : 'currentColor'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8 L12 3 L21 8 L21 18 L12 22 L3 18 Z"/><path d="M3 8 L12 12 L21 8"/><path d="M12 12 L12 22"/></svg>
+  </span>
+  DonaTrack
+</a>
+
+<div th:fragment="sesion(conBotonDePanel)" class="sesion" th:if="${perfilActivo != null}">
+  <div class="dd-wrap perfil-wrap">
+    <button type="button" class="perfil-btn" id="btn-perfil" aria-expanded="false" aria-haspopup="menu" aria-controls="dd-perfiles">
+      <span class="av-mini" id="perfil-av" aria-hidden="true" th:text="${perfilActivo.iniciales()}">JP</span>
+      <span class="txt"><b id="perfil-nombre" th:text="${perfilActivo.nombre()}">Juan Pérez</b><span id="perfil-rol" th:text="${perfilActivo.etiqueta()}">Donante</span></span>
+      <svg class="chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9 L12 15 L18 9"/></svg>
+    </button>
+    <div class="dd" id="dd-perfiles" data-open="false" role="menu" aria-label="Cambiar de perfil">
+      <p class="dd-title">Cambiar de perfil</p>
+      <div id="dd-lista-perfiles">
+        <form th:each="perfil : ${perfilesDeLaCuenta}" th:action="@{/cambiar-perfil}" method="post">
+          <input type="hidden" name="rol" th:value="${perfil.rol()}">
+          <button type="submit" class="dd-perfil" role="menuitemradio"
+                  th:attr="aria-current=${perfil.rol() == rolActivo}">
+            <span class="avatar" style="width:38px;height:38px;font-family:var(--fd);font-weight:800;font-size:13px"
+                  aria-hidden="true" th:text="${perfil.iniciales()}">JP</span>
+            <span><b th:text="${perfil.nombre()}">Juan Pérez</b><span th:text="${perfil.etiqueta()}">Donante</span></span>
+            <svg class="check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 L9 17 L4 12"/></svg>
+          </button>
+        </form>
+      </div>
+      <div class="dd-sep"></div>
+      <a class="dd-item" th:href="@{/seleccionar-perfil}" role="menuitem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20 a6.5 6.5 0 0 1 13 0"/><path d="M16 5.2 a3.2 3.2 0 0 1 0 5.6"/><path d="M18 14.5 a6.5 6.5 0 0 1 3.5 5.5"/></svg>Ver todos mis perfiles</a>
+      <a class="dd-item" th:if="${puedeSumarPerfil}" th:href="@{/perfiles/nuevo}" role="menuitem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5 v14 M5 12 h14"/></svg>Sumar un perfil</a>
+    </div>
+  </div>
+
+  <div class="dd-wrap">
+    <button type="button" class="icon-btn" id="btn-notis" aria-expanded="false" aria-haspopup="menu" aria-controls="dd-notis"
+            th:attr="aria-label=${notificacionesSinLeer > 0 ? 'Notificaciones: ' + notificacionesSinLeer + ' sin leer' : 'Notificaciones'}">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8 a6 6 0 0 0 -12 0 c0 7 -3 9 -3 9 h18 s-3 -2 -3 -9"/><path d="M13.7 21 a2 2 0 0 1 -3.4 0"/></svg><span class="badge" aria-hidden="true" th:if="${notificacionesSinLeer > 0}" th:attr="data-sin-leer=${notificacionesSinLeer}" th:text="${notificacionesSinLeer > 9 ? '9+' : notificacionesSinLeer}">3</span>
+    </button>
+    <div class="dd notis" id="dd-notis" data-open="false" role="menu" aria-label="Notificaciones">
+      <div class="dd-head"><span><b>Notificaciones</b><span id="notis-sin-leer" th:text="${notificacionesSinLeer == 0 ? 'Todas leídas' : (notificacionesSinLeer == 1 ? '1 sin leer' : notificacionesSinLeer + ' sin leer')}">3 sin leer</span></span></div>
+      <a class="noti" th:each="noti : ${novedades}" th:classappend="${noti.leida()} ? '' : 'nueva'"
+         th:href="${perfilActivo.notificaciones()} + '#noti-' + ${noti.id()}" th:attr="data-id=${noti.id()}" role="menuitem">
+        <span th:replace="~{layout/base :: iconoDeNotificacion(${noti})}"></span>
+        <span><p><b th:text="${noti.etiquetaDelMotivo()}">Tu donación llegó a destino.</b> <span th:text="${noti.resumen()}">El lote fue recibido.</span></p><time th:if="${noti.fecha() != null}" th:datetime="${noti.fecha()}" th:text="${noti.cuando()}">Hace 10 minutos</time></span>
+      </a>
+      <p class="dd-empty" th:if="${#lists.isEmpty(novedades)}">
+        <span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8 a6 6 0 0 0 -12 0 c0 7 -3 9 -3 9 h18 s-3 -2 -3 -9"/><path d="M13.7 21 a2 2 0 0 1 -3.4 0"/></svg></span>
+        Todavía no tenés novedades.
+      </p>
+      <p class="dd-foot"><a th:href="${perfilActivo.notificaciones()}">Ver todas las notificaciones</a></p>
+    </div>
+  </div>
+
+  <div class="dd-wrap">
+    <button type="button" class="avatar-btn" id="btn-cuenta" aria-expanded="false" aria-haspopup="menu" aria-controls="dd-cuenta" aria-label="Menú de mi cuenta">
+      <span class="avatar on-dark" id="avatar-header" th:classappend="${perfilActivo.claseDelAvatar()}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20 a7.5 7.5 0 0 1 15 0"/></svg></span>
+    </button>
+    <div class="dd" id="dd-cuenta" data-open="false" role="menu" aria-label="Mi cuenta">
+      <div class="dd-head">
+        <span class="avatar lg" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="3.4"/><path d="M4.5 20 a7.5 7.5 0 0 1 15 0"/></svg></span>
+        <span><b id="cuenta-nombre" th:text="${perfilActivo.nombre()}">Juan Pérez</b><span th:text="${perfilActivo.correo() ?: #authentication.name}">juanperez@gmail.com</span></span>
+      </div>
+      <a class="dd-item solo-movil" th:href="@{/panel}" role="menuitem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Ir a mi panel</a>
+      <a class="dd-item solo-movil" th:if="${tieneVariosPerfiles}" th:href="@{/seleccionar-perfil}" role="menuitem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20 a6.5 6.5 0 0 1 13 0"/><path d="M16 5.2 a3.2 3.2 0 0 1 0 5.6"/><path d="M18 14.5 a6.5 6.5 0 0 1 3.5 5.5"/></svg>Cambiar de perfil</a>
+      <a class="dd-item" th:if="${perfilActivo.tieneFicha()}" th:href="${perfilActivo.fichaHref()}" role="menuitem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20 a7.5 7.5 0 0 1 15 0"/></svg><span th:text="${perfilActivo.fichaEtiqueta()}">Mi perfil</span></a>
+      <div class="dd-sep"></div>
+      <form th:action="@{/logout}" method="post">
+        <button type="submit" class="dd-item danger" role="menuitem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21 H5 a2 2 0 0 1 -2 -2 V5 a2 2 0 0 1 2 -2 h4"/><path d="M16 17 l5 -5 l-5 -5"/><path d="M21 12 H9"/></svg>Cerrar sesión</button>
+      </form>
+    </div>
+  </div>
+
+  <a class="btn-ir-panel" th:if="${conBotonDePanel}" th:href="@{/panel}">Ir a mi panel</a>
+</div>
+
+<span th:fragment="iconoDeCategoria(categoria)" class="ico" aria-hidden="true"><th:block th:replace="~{layout/base :: dibujoDeCategoria(${categoria}, 17)}"></th:block></span>
+
+<th:block th:fragment="dibujoDeCategoria(categoria, tam)" th:switch="${categoria}">
+  <svg th:case="'Alimentos'" th:attr="width=${tam},height=${tam}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8 h14 l-1.2 12 a2 2 0 0 1 -2 1.8 H8.2 a2 2 0 0 1 -2 -1.8 Z"/><path d="M9 8 V5 a3 3 0 0 1 6 0 v3"/></svg>
+  <svg th:case="'Vestimenta'" th:attr="width=${tam},height=${tam}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3 L12 6 L15 3 l5 3 l-2 4 l-2 -1 v12 H8 V9 L6 10 L4 6 Z"/></svg>
+  <svg th:case="'Mobiliario'" th:attr="width=${tam},height=${tam}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 v-9 h16 v9"/><path d="M2 11 L12 4 L22 11"/><rect x="8" y="14" width="8" height="6"/></svg>
+  <svg th:case="'Salud'" th:attr="width=${tam},height=${tam}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7 V5 a2 2 0 0 1 2 -2 h2 a2 2 0 0 1 2 2 v2"/><path d="M12 11 v5"/><path d="M9.5 13.5 h5"/></svg>
+  <svg th:case="'Educación'" th:attr="width=${tam},height=${tam}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3 v5 M12 16 v5 M3 12 h5 M16 12 h5"/><circle cx="12" cy="12" r="3.2"/></svg>
+  <svg th:case="*" th:attr="width=${tam},height=${tam}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8 L12 3 L21 8 L21 18 L12 22 L3 18 Z"/><path d="M3 8 L12 12 L21 8"/></svg>
+</th:block>
+
+<span th:fragment="iconoDeNotificacion(noti)" class="ni" th:classappend="${noti.claseDelIcono()}" aria-hidden="true" th:switch="${noti.motivo()}">
+  <svg th:case="'DONACION_ASIGNADA'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10 c0 6 -9 12 -9 12 s-9 -6 -9 -12 a9 9 0 0 1 18 0 Z"/><circle cx="12" cy="10" r="3"/></svg>
+  <svg th:case="'RUTA_INICIADA'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 V7 a1 1 0 0 1 1 -1 h9 v11"/><path d="M13 9 h4 l4 4 v4 h-8"/><circle cx="7.5" cy="17.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/></svg>
+  <svg th:case="'ENTREGA_EXITOSA'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 L9 17 L4 12"/></svg>
+  <svg th:case="'ENTREGA_FALLIDA'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9 v4"/><path d="M12 17 h.01"/><path d="M10.3 3.9 1.9 18.4 a2 2 0 0 0 1.7 3 h16.8 a2 2 0 0 0 1.7 -3 L13.7 3.9 a2 2 0 0 0 -3.4 0 Z"/></svg>
+  <svg th:case="'MISION_COMPLETADA'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5 v14"/><path d="M5 12 h14"/></svg>
+  <svg th:case="'CAMBIO_CATEGORIA'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 h10 v5 a5 5 0 0 1 -10 0 Z"/><path d="M7 5 H4 v2 a3 3 0 0 0 3 3"/><path d="M17 5 h3 v2 a3 3 0 0 1 -3 3"/><path d="M12 14 v3"/><path d="M8.5 21 h7"/><path d="M10 17 h4 l1 4 H9 Z"/></svg>
+  <svg th:case="'DONANTE_INACTIVO'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7 v5 l3 2"/></svg>
+  <svg th:case="*" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8 a6 6 0 0 0 -12 0 c0 7 -3 9 -3 9 h18 s-3 -2 -3 -9"/><path d="M13.7 21 a2 2 0 0 1 -3.4 0"/></svg>
+</span>
+
+<div th:fragment="listaDeNotificaciones(notificaciones, destinatarios)" class="noti-lista" id="lista-notis" style="margin-top:20px"
+     th:attr="data-solo-lectura=${destinatarios != null}">
+  <article class="noti-fila" th:each="noti : ${notificaciones}" th:id="'noti-' + ${noti.id()}"
+           th:classappend="${noti.leida()} ? '' : 'sin-leer'"
+           th:attr="data-id=${noti.id()},data-tipo=${noti.tipo()},data-motivo=${noti.motivo()},data-mensaje=${noti.mensajeSinEnlace()},data-enlace=${noti.enlace()}">
+    <span class="punto-nuevo" role="img" th:attr="aria-label=${destinatarios != null} ? 'Quien lo recibió todavía no lo leyó' : 'Sin leer'" th:unless="${noti.leida()}"></span>
+    <span th:replace="~{layout/base :: iconoDeNotificacion(${noti})}"></span>
+    <div class="cuerpo"><b th:text="${noti.etiquetaDelMotivo()}">Tu donación fue asignada</b>
+      <span class="meta" th:if="${destinatarios != null}" th:with="quien=${destinatarios.get(noti.claveDelDestinatario())}">
+        Para <b th:text="${quien} ?: ('persona ' + ${noti.personaId()})">Juan Pérez</b>
+        · <span th:text="${noti.tipoPersonaLegible()}">donante</span>
+        · <span th:text="${noti.medioLegible()}">email</span>
+        <th:block th:if="${noti.motivoDelFallo() != null}">· <span th:text="'no salió: ' + ${noti.motivoDelFallo()}">no salió: el correo no está configurado</span></th:block>
+      </span><p class="mensaje"><th:block th:text="${noti.resumen()}">Tus 120 packs de fideos secos fueron asignados al Comedor Los Girasoles.</th:block> <a th:if="${noti.enlace() != null}" th:href="${noti.enlace()}" th:text="${noti.textoDelEnlace()}">Seguir la entrega en vivo</a></p><time th:datetime="${noti.fecha()}" th:text="${noti.cuando()}">Hace 10 minutos</time></div>
+    <div class="acciones">
+      <button type="button" class="btn-sm bs-ghost ver-detalle" aria-expanded="false">Ver detalle
+        <svg class="chev-noti" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9 L12 15 L18 9"/></svg>
+      </button>
+    </div>
+  </article>
+  <div class="vacio" th:if="${#lists.isEmpty(notificaciones)}">
+    <span class="ic" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8 a6 6 0 0 0 -12 0 c0 7 -3 9 -3 9 h18 s-3 -2 -3 -9"/><path d="M13.7 21 a2 2 0 0 1 -3.4 0"/></svg></span>
+    <b>Todavía no tenés notificaciones</b>
+    <p>Acá vas a ver los avisos de asignaciones, entregas y novedades de tu cuenta.</p>
+  </div>
+</div>
+
+<div th:fragment="chipsDeBandeja(url)" class="chips" role="group" aria-label="Filtrar notificaciones">
+  <a class="chip filtro-noti" th:href="@{${url}}" th:attr="aria-current=${#strings.isEmpty(tipoElegido)}">Todas <span class="cnt" th:text="${total}">0</span></a>
+  <a class="chip filtro-noti" th:each="chip : ${chips}" th:href="@{${url}(tipo=${chip.tipo()})}"
+     th:attr="aria-current=${tipoElegido == chip.tipo()}"><span th:text="${chip.etiqueta()}">Entregas fallidas</span> <span class="cnt" th:text="${chip.cuantas()}">0</span></a>
+</div>
+
+<div th:fragment="cuentaDeGoogle(vinculo)" class="box" id="google" th:if="${vinculo != null}">
+  <div class="box-h">
+    <div><h2>Ingreso con Google</h2><p class="sub">Entrá con un clic usando tu cuenta de Google, sin escribir la contraseña.</p></div>
+  </div>
+  <div class="box-b">
+    <p th:if="${vinculo.vinculada()}">Tu cuenta está vinculada a <b th:text="${vinculo.correo()}">ana@gmail.com</b>. Podés entrar con Google o con tu usuario y contraseña.</p>
+    <p th:unless="${vinculo.vinculada()}">Todavía no vinculaste ninguna cuenta de Google. Te vamos a pedir que entres a Google para confirmar que es tuya.</p>
+  </div>
+  <div class="box-f">
+    <form th:if="${vinculo.vinculada()}" th:action="@{/cuenta/google/desvincular}" method="post"><button type="submit" class="btn-sm bs-ghost">Desvincular Google</button></form>
+    <form th:unless="${vinculo.vinculada()}" th:action="@{/cuenta/google/vincular}" method="post"><button type="submit" class="btn-sm bs-teal">Vincular cuenta de Google</button></form>
+  </div>
+</div>
+
+<nav th:fragment="rangoDePaginas(paginador)" class="rango-paginas" th:if="${paginador != null and paginador.total() > 0}" aria-label="Páginas de la bandeja">
+  <span class="pag-info" th:text="${paginador.desde()} + '–' + ${paginador.hasta()} + ' de ' + ${paginador.total()}">1–10 de 37</span>
+  <a class="pag-btn" th:if="${paginador.anterior() != null}" th:href="${paginador.anterior()}" aria-label="Más recientes">&lsaquo;</a>
+  <span class="pag-btn" th:unless="${paginador.anterior() != null}" aria-hidden="true" aria-disabled="true">&lsaquo;</span>
+  <a class="pag-btn" th:if="${paginador.siguiente() != null}" th:href="${paginador.siguiente()}" aria-label="Más antiguas">&rsaquo;</a>
+  <span class="pag-btn" th:unless="${paginador.siguiente() != null}" aria-hidden="true" aria-disabled="true">&rsaquo;</span>
+</nav>
+
+<nav th:fragment="paginador(paginador)" class="paginacion" th:if="${paginador != null and paginador.hayVarias()}" aria-label="Paginación">
+  <a class="pag-btn" th:if="${paginador.anterior() != null}" th:href="${paginador.anterior()}" aria-label="Página anterior">&lsaquo;</a>
+  <span class="pag-btn" th:unless="${paginador.anterior() != null}" aria-hidden="true">&lsaquo;</span>
+  <th:block th:each="enlace : ${paginador.enlaces()}">
+    <span class="pag-btn pag-salto" th:if="${enlace.esSalto()}" aria-hidden="true">&hellip;</span>
+    <a class="pag-btn" th:unless="${enlace.esSalto()}" th:href="${enlace.url()}" th:text="${enlace.numero()}"
+       th:attr="aria-current=${enlace.esActual()} ? 'page' : null, aria-label='Página ' + ${enlace.numero()}">1</a>
+  </th:block>
+  <a class="pag-btn" th:if="${paginador.siguiente() != null}" th:href="${paginador.siguiente()}" aria-label="Página siguiente">&rsaquo;</a>
+  <span class="pag-btn" th:unless="${paginador.siguiente() != null}" aria-hidden="true">&rsaquo;</span>
+  <span class="pag-info" th:text="${paginador.desde()} + '–' + ${paginador.hasta()} + ' de ' + ${paginador.total()}">1–20 de 135</span>
+</nav>
+
+<!-- Zona única para elegir o arrastrar fotos. La lógica está en js/zona-fotos.js; las reglas
+     (cantidad y peso) vienen de ReglasDeFotos y el servidor las vuelve a validar. -->
+<div th:fragment="zonaDeFotos(id, nombre, formulario, etiqueta, maximo, megas, soloJpg)" class="zona-fotos" th:id="${id}"
+     th:attr="data-maximo=${maximo},data-megas=${megas},data-tipos=(${soloJpg} ? 'image/jpeg' : 'image/jpeg,image/png,image/webp')">
+  <input type="file" class="zona-fotos-input" th:id="${id} + '-input'" th:name="${nombre}"
+         th:attr="form=${formulario}" th:multiple="${maximo > 1}"
+         th:accept="${soloJpg} ? 'image/jpeg' : 'image/jpeg,image/png,image/webp'" tabindex="-1" aria-hidden="true">
+  <div class="zona-fotos-drop" role="button" tabindex="0"
+       th:attr="aria-describedby=${id} + '-ayuda ' + ${id} + '-error'">
+    <span class="sr-only" th:text="${etiqueta} + '.'">Fotos.</span>
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16 V4"/><path d="M7 9 L12 4 L17 9"/><path d="M4 17 v2 a2 2 0 0 0 2 2 h12 a2 2 0 0 0 2 -2 v-2"/></svg>
+    <b th:text="${maximo > 1} ? 'Arrastrá las fotos acá' : 'Arrastrá la foto acá'">Arrastrá las fotos acá</b>
+    <span th:text="${maximo > 1} ? 'o tocá para elegirlas' : 'o tocá para elegirla'">o tocá para elegirlas</span>
+  </div>
+  <p class="zona-fotos-ayuda" th:id="${id} + '-ayuda'">
+    <span th:text="${maximo > 1} ? 'Hasta ' + ${maximo} + ' fotos' : 'Una foto'">Hasta 5 fotos</span>
+    <span th:text="${soloJpg} ? 'JPG' : 'JPG, PNG o WEBP'">JPG, PNG o WEBP</span> de hasta <span th:text="${megas}">5</span> MB cada una.
+    <span class="zona-fotos-cuenta" aria-live="polite" th:text="'0 de ' + ${maximo}">0 de 5</span>
+  </p>
+  <p class="zona-fotos-error f-error" th:id="${id} + '-error'" role="alert" hidden></p>
+  <ul class="zona-fotos-lista" th:aria-label="${maximo > 1} ? 'Fotos elegidas' : 'Foto elegida'"></ul>
+</div>
+
+<div th:fragment="avisoFlash" class="flash-zona" th:if="${mensaje}" aria-live="polite">
+  <p class="flash" th:classappend="${tipoMensaje.clase()}" th:attr="role=${tipoMensaje.rol()}">
+    <span class="flash-ic" aria-hidden="true">
+      <svg th:if="${tipoMensaje.sePuedeReintentar()}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7 v5 l3 2"/></svg>
+      <svg th:if="${tipoMensaje.esError() and !tipoMensaje.sePuedeReintentar()}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9 v4"/><path d="M12 17 h.01"/><path d="M10.3 3.9 1.9 18.4 a2 2 0 0 0 1.7 3 h16.8 a2 2 0 0 0 1.7 -3 L13.7 3.9 a2 2 0 0 0 -3.4 0 Z"/></svg>
+      <svg th:unless="${tipoMensaje.esError()}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 L9 17 L4 12"/></svg>
+    </span>
+    <span th:text="${mensaje}">La donación quedó registrada.</span>
+    <button type="button" class="flash-reintentar" th:if="${tipoMensaje.sePuedeReintentar()}" data-reintentar>Reintentar</button>
+    <button type="button" class="flash-x" aria-label="Cerrar el aviso">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6 L18 18 M18 6 L6 18"/></svg>
+    </button>
+  </p>
+</div>
+
+<span th:fragment="marcaDeFiltro" class="marca" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 L9 17 L4 12"/></svg></span>
+
+  <nav th:fragment="ladoDonante(activo)" class="side" aria-label="Secciones de mi cuenta">
+    <p class="side-tit">Mi cuenta</p>
+      <a th:href="@{/panel}" th:attr="aria-current=${@menuLateral.actual(activo, 'inicio')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Inicio</a>
+      <a th:href="@{/mis-donaciones}" th:attr="aria-current=${@menuLateral.actual(activo, 'mis-donaciones')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 12 h18"/><path d="M8 7 V5 a2 2 0 0 1 2 -2 h4 a2 2 0 0 1 2 2 v2"/></svg>Mis donaciones</a>
+      <a th:href="@{/seguimiento}" th:attr="aria-current=${@menuLateral.actual(activo, 'seguimiento')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 V7 a1 1 0 0 1 1 -1 h9 v11"/><path d="M13 9 h4 l4 4 v4 h-8"/><circle cx="7.5" cy="17.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/></svg>Seguir entregas</a>
+      <a th:href="@{/incentivos}" th:attr="aria-current=${@menuLateral.actual(activo, 'incentivos')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 h10 v5 a5 5 0 0 1 -10 0 Z"/><path d="M7 5 H4 v2 a3 3 0 0 0 3 3"/><path d="M17 5 h3 v2 a3 3 0 0 1 -3 3"/><path d="M12 14 v3"/><path d="M8.5 21 h7"/><path d="M10 17 h4 l1 4 H9 Z"/></svg>Incentivos</a>
+      <a th:href="@{/notificaciones}" th:attr="aria-current=${@menuLateral.actual(activo, 'notificaciones')}"><span class="side-ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8 a6 6 0 0 0 -12 0 c0 7 -3 9 -3 9 h18 s-3 -2 -3 -9"/><path d="M13.7 21 a2 2 0 0 1 -3.4 0"/></svg><span class="side-punto" aria-hidden="true" th:if="${notificacionesSinLeer > 0}" th:attr="data-sin-leer=${notificacionesSinLeer}"></span></span>Notificaciones<span class="sr-only" th:if="${notificacionesSinLeer > 0}" th:text="' (' + ${notificacionesSinLeer} + ' sin leer)'"> (3 sin leer)</span></a>
+      <a th:href="@{/mis-entidades}" th:attr="aria-current=${@menuLateral.actual(activo, 'entidades')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20 a6.5 6.5 0 0 1 13 0"/><path d="M16 5.2 a3.2 3.2 0 0 1 0 5.6"/><path d="M18 14.5 a6.5 6.5 0 0 1 3.5 5.5"/></svg>Entidades</a>
+      <p class="cuenta">Sesión de donante<br><b th:text="${perfilActivo.nombre()}">Juan Pérez</b></p>
+  </nav>
+
+  <nav th:fragment="ladoEntidad(activo)" class="side" aria-label="Secciones de mi entidad">
+    <p class="side-tit">Mi entidad</p>
+      <a th:href="@{/panel}" th:attr="aria-current=${@menuLateral.actual(activo, 'inicio')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Panel principal</a>
+      <a th:href="@{/entidad/necesidades}" th:attr="aria-current=${@menuLateral.actual(activo, 'necesidades')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5 v14"/><path d="M5 12 h14"/></svg>Mis necesidades</a>
+      <a th:href="@{/entidad/donaciones}" th:attr="aria-current=${@menuLateral.actual(activo, 'donaciones')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 12 h18"/><path d="M8 7 V5 a2 2 0 0 1 2 -2 h4 a2 2 0 0 1 2 2 v2"/></svg>Donaciones asignadas</a>
+      <a th:href="@{/entidad/seguimiento}" th:attr="aria-current=${@menuLateral.actual(activo, 'seguimiento')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 V7 a1 1 0 0 1 1 -1 h9 v11"/><path d="M13 9 h4 l4 4 v4 h-8"/><circle cx="7.5" cy="17.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/></svg>Seguimiento de entregas</a>
+      <a th:href="@{/entidad/notificaciones}" th:attr="aria-current=${@menuLateral.actual(activo, 'notificaciones')}"><span class="side-ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8 a6 6 0 0 0 -12 0 c0 7 -3 9 -3 9 h18 s-3 -2 -3 -9"/><path d="M13.7 21 a2 2 0 0 1 -3.4 0"/></svg><span class="side-punto" aria-hidden="true" th:if="${notificacionesSinLeer > 0}" th:attr="data-sin-leer=${notificacionesSinLeer}"></span></span>Notificaciones<span class="sr-only" th:if="${notificacionesSinLeer > 0}" th:text="' (' + ${notificacionesSinLeer} + ' sin leer)'"> (3 sin leer)</span></a>
+      <p class="cuenta">Sesión de entidad<br><b th:text="${perfilActivo.nombre()}">Comedor Los Girasoles</b></p>
+  </nav>
+
+  <nav th:fragment="ladoAdmin(activo)" class="side" aria-label="Secciones del panel">
+    <p class="side-tit">Administración</p>
+      <a th:href="@{/panel}" th:attr="aria-current=${@menuLateral.actual(activo, 'inicio')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Panel de control</a>
+      <a th:href="@{/admin/registro}" th:attr="aria-current=${@menuLateral.actual(activo, 'registro')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5 v14"/><path d="M5 12 h14"/></svg>Registrar donación</a>
+      <a th:href="@{/admin/inventario}" th:attr="aria-current=${@menuLateral.actual(activo, 'inventario')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 12 h18"/><path d="M8 7 V5 a2 2 0 0 1 2 -2 h4 a2 2 0 0 1 2 2 v2"/></svg>Inventario</a>
+      <a th:href="@{/admin/asignaciones}" th:attr="aria-current=${@menuLateral.actual(activo, 'asignaciones')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7 h13"/><path d="M14 4 l3 3 l-3 3"/><path d="M20 17 H7"/><path d="M10 14 l-3 3 l3 3"/></svg>Asignaciones</a>
+      <a th:href="@{/admin/rutas}" th:attr="aria-current=${@menuLateral.actual(activo, 'rutas')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12 h13"/><path d="M13 6 l6 6 l-6 6"/></svg>Rutas del día</a>
+      <a th:href="@{/admin/monitoreo}" th:attr="aria-current=${@menuLateral.actual(activo, 'monitoreo')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10 c0 6 -9 12 -9 12 s-9 -6 -9 -12 a9 9 0 0 1 18 0 Z"/><circle cx="12" cy="10" r="3"/></svg>Monitoreo en vivo</a>
+      <a th:href="@{/admin/entregas-fallidas}" th:attr="aria-current=${@menuLateral.actual(activo, 'entregas-fallidas')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9 v4"/><path d="M12 17 h.01"/><path d="M10.3 3.9 1.9 18.4 a2 2 0 0 0 1.7 3 h16.8 a2 2 0 0 0 1.7 -3 L13.7 3.9 a2 2 0 0 0 -3.4 0 Z"/></svg>Entregas fallidas</a>
+      <a th:href="@{/admin/camiones}" th:attr="aria-current=${@menuLateral.actual(activo, 'camiones')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 V7 a1 1 0 0 1 1 -1 h9 v11"/><path d="M13 9 h4 l4 4 v4 h-8"/><circle cx="7.5" cy="17.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/></svg>Camiones</a>
+      <a th:href="@{/admin/rankings}" th:attr="aria-current=${@menuLateral.actual(activo, 'rankings')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 h10 v5 a5 5 0 0 1 -10 0 Z"/><path d="M7 5 H4 v2 a3 3 0 0 0 3 3"/><path d="M17 5 h3 v2 a3 3 0 0 1 -3 3"/><path d="M12 14 v3"/><path d="M8.5 21 h7"/><path d="M10 17 h4 l1 4 H9 Z"/></svg>Rankings</a>
+      <a th:href="@{/admin/incentivos}" th:attr="aria-current=${@menuLateral.actual(activo, 'incentivos')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M8.5 13 L7 21 l5 -3 l5 3 l-1.5 -8"/></svg>Misiones</a>
+      <a th:href="@{/admin/incentivos/insignias}" th:attr="aria-current=${@menuLateral.actual(activo, 'insignias')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 l2.6 5.3 l5.9 .9 l-4.3 4.1 l1 5.8 l-5.2 -2.7 l-5.2 2.7 l1 -5.8 l-4.3 -4.1 l5.9 -.9 Z"/></svg>Insignias</a>
+      <a th:href="@{/admin/portada}" th:attr="aria-current=${@menuLateral.actual(activo, 'portada')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16 l-5 -5 L5 20"/></svg>Portada</a>
+      <a th:href="@{/admin/notificaciones}" th:attr="aria-current=${@menuLateral.actual(activo, 'notificaciones')}"><span class="side-ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8 a6 6 0 0 0 -12 0 c0 7 -3 9 -3 9 h18 s-3 -2 -3 -9"/><path d="M13.7 21 a2 2 0 0 1 -3.4 0"/></svg><span class="side-punto" aria-hidden="true" th:if="${notificacionesSinLeer > 0}" th:attr="data-sin-leer=${notificacionesSinLeer}"></span></span>Notificaciones<span class="sr-only" th:if="${notificacionesSinLeer > 0}" th:text="' (' + ${notificacionesSinLeer} + ' sin leer)'"> (3 sin leer)</span></a>
+      <a th:href="@{/admin/importar}" th:attr="aria-current=${@menuLateral.actual(activo, 'importar')}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16 V4"/><path d="M7 9 L12 4 L17 9"/><path d="M4 17 v2 a2 2 0 0 0 2 2 h12 a2 2 0 0 0 2 -2 v-2"/></svg>Importar donantes</a>
+      <p class="cuenta">Sesión de administración<br><b>Panel DonaTrack</b></p>
+  </nav>
+
+<header th:fragment="cabeceraPublica" class="hdr">
+  <div class="wrap bar">
+    <a th:replace="~{layout/base :: logo(true)}"></a>
+    <nav aria-label="Navegación principal">
+      <ul>
+        <li><a class="hide-sm" th:href="@{/mapa}">Mapa de donaciones</a></li>
+        <li><a class="hide-sm" th:href="@{/entidades}">Entidades</a></li>
+        <li><a class="hide-sm hide-md" th:href="@{/#ranking}">Ranking</a></li>
+        <li th:if="${perfilActivo == null}"><a class="cta" th:href="@{/login}">Iniciar sesión</a></li>
+        <li th:if="${perfilActivo != null}"><div th:replace="~{layout/base :: sesion(true)}"></div></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<header th:fragment="cabeceraDelPanel" class="hdr">
+  <div class="wrap bar" style="max-width:none;padding:0 26px">
+    <a th:replace="~{layout/base :: logo(false)}"></a>
+    <div th:replace="~{layout/base :: sesion(false)}"></div>
+  </div>
+</header>
+
+<footer th:fragment="pie" class="ftr">
+  <div class="wrap">
+    <div class="ftr-grid">
+      <div class="about">
+        <a th:replace="~{layout/base :: logo(true)}"></a>
+        <p>Trazabilidad y confianza para el ecosistema solidario. Construido por estudiantes de UTN Solidaria para que cada donación tenga historia verificable.</p>
+        <div class="socials">
+          <a class="sb" href="mailto:hola@donatrack.org.ar" aria-label="Escribinos por email">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7 L12 13 L20.5 7"/></svg>
+          </a>
+          <a class="sb" href="https://www.instagram.com/donatrack.utn" target="_blank" rel="noopener" aria-label="Seguinos en Instagram">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r=".9" fill="currentColor" stroke="none"/></svg>
+          </a>
+          <a class="sb" href="https://x.com/donatrack_utn" target="_blank" rel="noopener" aria-label="Seguinos en X">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <div>
+        <h2>Plataforma</h2>
+        <ul>
+          <li><a th:href="@{/mapa}">Mapa de donaciones</a></li>
+          <li><a th:href="@{/entidades}">Entidades beneficiarias</a></li>
+          <li><a th:href="@{/#como}">Cómo funciona</a></li>
+          <li><a th:href="@{/#ranking}">Ranking mensual</a></li>
+          <li sec:authorize="isAnonymous()"><a th:href="@{/login}">Iniciar sesión</a></li>
+          <li sec:authorize="isAnonymous()"><a th:href="@{/registro(rol='donante')}">Registrarme como donante</a></li>
+          <li sec:authorize="isAnonymous()"><a th:href="@{/registro(rol='entidad')}">Registrar mi entidad</a></li>
+          <li sec:authorize="isAuthenticated()"><a th:href="@{/panel}">Ir a mi panel</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Institucional</h2>
+        <ul>
+          <li><a th:href="@{/legales#legal}">Quiénes somos</a></li>
+          <li><a th:href="@{/legales#preguntas}">Preguntas frecuentes</a></li>
+          <li><a href="mailto:hola@donatrack.org.ar">Centro de ayuda</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Contacto</h2>
+        <p class="cline">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10 c0 6 -9 12 -9 12 s-9 -6 -9 -12 a9 9 0 0 1 18 0 Z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span>Av. Medrano 951<small>C1179AAQ · Ciudad Autónoma de Buenos Aires</small></span>
+        </p>
+        <p class="cline" style="align-items:center">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9 v3 a2 2 0 0 1 -2.2 2 A19.8 19.8 0 0 1 3.1 4.2 A2 2 0 0 1 5.1 2 h3 a2 2 0 0 1 2 1.7 c.1 1.1 .4 2.2 .7 3.2 a2 2 0 0 1 -.5 2.1 L8.9 10.5 a16 16 0 0 0 4.6 4.6 l1.5 -1.4 a2 2 0 0 1 2.1 -.5 c1 .4 2.1 .6 3.2 .7 a2 2 0 0 1 1.7 2 Z"/></svg>
+          <a href="tel:+541160910300">(011) 6091-0300</a>
+          <button type="button" class="cp" id="copy-tel" data-tel="+54 11 6091-0300" aria-label="Copiar número de teléfono">
+            <span class="tt" role="status">¡Copiado!</span>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15 H4 a1 1 0 0 1 -1 -1 V4 a1 1 0 0 1 1 -1 H15 a1 1 0 0 1 1 1 v1"/></svg>
+          </button>
+        </p>
+        <p class="cline">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7 L12 13 L20.5 7"/></svg>
+          <a href="mailto:hola@donatrack.org.ar">hola@donatrack.org.ar</a>
+        </p>
+        <p class="cline">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7 v5 l3 2"/></svg>
+          <span>Lunes a viernes de 9 a 17 h</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="ftr-legal">
+      <span>© 2026 DonaTrack — UTN Solidaria. Todos los derechos reservados.</span>
+      <span class="lks">
+        <a th:href="@{/legales#legal}">Información legal</a>
+        <a th:href="@{/legales#terminos}">Términos y condiciones</a>
+        <a th:href="@{/legales#privacidad}">Políticas de privacidad</a>
+      </span>
+    </div>
+  </div>
+</footer>
+
+<footer th:fragment="pieMinimo" class="ftr-min">
+  <div class="wrap">
+    <span>© 2026 DonaTrack — UTN Solidaria.</span>
+    <span>
+      <a th:href="@{/legales#legal}">Información legal</a>
+      <a th:href="@{/legales#privacidad}">Políticas de privacidad</a>
+      <a th:href="@{/legales#terminos}">Términos y condiciones</a>
+    </span>
+  </div>
+</footer>
+
+</body>
+</html>

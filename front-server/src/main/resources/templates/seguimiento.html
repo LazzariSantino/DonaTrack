@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: cabeza('Seguir entregas — DonaTrack', 'Dónde está cada camión que lleva una donación tuya.', true, true)}"></head>
+<body class="panel" data-perfil="donante">
+<a class="skip" href="#contenido">Saltar al contenido principal</a>
+
+<header th:replace="~{layout/base :: cabeceraDelPanel}"></header>
+
+<div class="panel-layout">
+  <nav th:replace="~{layout/base :: ladoDonante('seguimiento')}"></nav>
+
+  <main class="main-admin" id="contenido">
+    <nav class="crumbs" aria-label="Ruta">
+      <a th:href="@{/panel}">Inicio</a>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6 l6 6 l-6 6"/></svg>Seguir entregas
+    </nav>
+    <div class="page-head">
+      <div><h1>Seguimiento de mis entregas</h1><p>Dónde está cada camión que lleva una donación tuya.</p></div>
+      
+    </div>
+
+    <div class="box">
+      <div class="box-h">
+        <div><h2>Qué donaciones querés seguir</h2><p class="sub">Elegí cuáles ver en el mapa. Solo aparecen las que están en camino; las que ya llegaron las ves en <a th:href="@{/mis-donaciones}">Mis donaciones</a>.</p></div>
+      </div>
+      <div class="box-b">
+        <p class="cuenta-filtro" id="resumen-seguir" role="status" style="margin:0 0 14px" th:text="${#lists.isEmpty(seguidas)} ? 'No estás siguiendo ninguna entrega' : (${#lists.size(seguidas) == 1} ? 'Siguiendo 1 entrega en curso' : 'Siguiendo ' + ${#lists.size(seguidas)} + ' entregas en curso')">Siguiendo 2 entregas en curso</p>
+        <div class="seleccion-seguir" id="seleccion-seguir">
+          <a class="chip-donacion" th:each="d : ${enCamino}" data-donacion="DON-1244" data-camion="1"
+             th:href="@{/seguimiento(siguiendo=${seguimiento.alternar(d.donacionId())})}"
+             th:attr="data-donacion=${d.codigo()},data-camion=${d.donacionId()}" th:classappend="${seguimiento.sigue(d.donacionId())} ? 'elegida'">
+            <span class="marca" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 L9 17 L4 12"/></svg></span><th:block th:text="${d.codigo()} + ' · ' + ${d.bienDonado()}">DON-1244 · 120 packs de fideos secos</th:block><span class="sr-only" th:text="${seguimiento.sigue(d.donacionId())} ? ' (la estás siguiendo; tocá para dejar de verla)' : ' (tocá para verla en el mapa)'"></span>
+          </a>
+          <p class="vacio" th:if="${#lists.isEmpty(enCamino)}">No tenés donaciones en camino en este momento.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="seguimiento">
+      <div class="mapa-caja">
+        <div class="mapa">
+        <div id="mapa-real" class="mapa-real" role="region"
+             th:attr="data-puntos=${puntosDelMapa},aria-label=${etiquetaDelMapa},data-en-vivo=@{/seguimiento/en-vivo}"></div>
+        </div>
+        <div class="mapa-leyenda">
+          <div><span class="m m-destino" aria-hidden="true"></span> Entidad de destino</div>
+          <div><span class="m m-camion" aria-hidden="true"></span> Camión, en su última posición informada</div>
+          <div class="mapa-actualizado">Se actualiza solo · <span data-vivo="actualizado" th:text="${actualizado}">12:40:05</span></div>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="titulo-de-lista">Camiones en ruta <span class="pill p-info pill-acompanante" id="cuenta-camiones" th:text="${#lists.size(seguidas)}">2</span></h2>
+        <div class="entregas">
+        <article class="entrega" data-camion="1" tabindex="0" th:each="s : ${seguidas}" th:attr="data-camion=${s.clave()}">
+          <div class="entrega-h">
+            <span class="bi ic-teal" style="width:32px;height:32px;border-radius:10px;display:grid;place-items:center" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 V7 a1 1 0 0 1 1 -1 h9 v11"/><path d="M13 9 h4 l4 4 v4 h-8"/><circle cx="7.5" cy="17.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/></svg></span>
+            <b th:text="${s.patente()}">AB 123 CD</b><span class="pill" th:attr="data-vivo='marcha-' + ${s.clave()}" th:classappend="${s.entrega().claseDeLaMarcha()}" th:text="${s.entrega().marcha()}">En horario</span>
+          </div>
+          <dl>
+            <div><dt><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8 L12 3 L21 8 L21 18 L12 22 L3 18 Z"/><path d="M3 8 L12 12 L21 8"/><path d="M12 12 L12 22"/></svg></dt><dd th:text="${s.donacion().bienDonado()} + ' (' + ${s.donacion().codigo()} + ')'">120 packs de fideos secos (DON-1244)</dd></div>
+            <div><dt><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10 c0 6 -9 12 -9 12 s-9 -6 -9 -12 a9 9 0 0 1 18 0 Z"/><circle cx="12" cy="10" r="3"/></svg></dt><dd>Va a <b th:text="${s.destino()}">Comedor Los Girasoles</b></dd></div>
+            <div><dt><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10 c0 6 -9 12 -9 12 s-9 -6 -9 -12 a9 9 0 0 1 18 0 Z"/><circle cx="12" cy="10" r="3"/></svg></dt><dd th:text="${s.entrega().estadoLegible()}">Av. General Paz, km 10</dd></div>
+            <div><dt><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7 v5 l3 2"/></svg></dt><dd th:attr="data-vivo='reporte-' + ${s.clave()}" th:text="${s.entrega().ultimoReporte()}">Actualizado hace 5 min</dd></div>
+            <div><dt><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 V7 a1 1 0 0 1 1 -1 h9 v11"/><path d="M13 9 h4 l4 4 v4 h-8"/><circle cx="7.5" cy="17.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/></svg></dt><dd th:text="${s.capacidad()}">Volvo FH 440 · Frigorífico</dd></div>
+          </dl>
+          <p class="eta"><span>Última posición</span><b th:attr="data-vivo='hora-' + ${s.clave()}" th:text="${s.entrega().horaDelUltimoReporte()}">12 min</b></p>
+        </article>
+        <p class="vacio" th:if="${#lists.isEmpty(seguidas)}">No hay camiones en ruta con tus donaciones.</p>
+        </div>
+        <p class="hint hint-al-pie"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8 h.01"/><path d="M11 12 h1 v4 h1"/></svg> Mientras la entrega está en curso, el mapa muestra cada pocos segundos la última posición que informó el GPS del camión.</p>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/mapa.js}" defer></script>
+<script th:src="@{/js/donante.js}"></script>
+<script th:src="@{/js/notificaciones.js}"></script>
+</body>
+</html>

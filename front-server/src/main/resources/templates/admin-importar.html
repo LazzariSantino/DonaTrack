@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: cabeza('Importar donantes — DonaTrack', 'Cargá un padrón existente para darles usuario en la plataforma.', true, false)}"></head>
+<body class="admin" data-perfil="admin">
+<a class="skip" href="#contenido">Saltar al contenido principal</a>
+
+<header th:replace="~{layout/base :: cabeceraDelPanel}"></header>
+<div th:replace="~{layout/base :: avisoFlash}"></div>
+
+<div class="admin-layout">
+  <nav th:replace="~{layout/base :: ladoAdmin('importar')}"></nav>
+
+  <main class="main-admin" id="contenido">
+    <nav class="crumbs" aria-label="Ruta">
+      <a th:href="@{/panel}">Panel de control</a>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6 l6 6 l-6 6"/></svg>Importar donantes
+    </nav>
+    <div class="page-head">
+      <div>
+        <h1>Importar personas donantes</h1>
+        <p>Cargá un padrón existente para darles usuario en la plataforma.</p>
+      </div>
+      
+    </div>
+
+    <p class="aviso aviso-error" th:if="${error}" th:text="${error}" role="alert"></p>
+    <div class="box">
+      <div class="box-h">
+        <span class="n">1</span>
+        <div><h2>Archivo del padrón</h2><p class="sub">Subí el archivo con las personas donantes ya registradas fuera de la plataforma.</p></div>
+      </div>
+      <div class="box-b">
+        <div class="dropzone" id="dropzone">
+          <span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16 V4"/><path d="M7 9 L12 4 L17 9"/><path d="M4 17 v2 a2 2 0 0 0 2 2 h12 a2 2 0 0 0 2 -2 v-2"/></svg></span>
+          <b>Arrastrá el archivo acá</b>
+          <p>o <label class="btn-sm bs-ghost" style="display:inline-flex;margin:8px 4px 0;cursor:pointer" id="btn-examinar" for="archivo-csv">Examinar en mi equipo</label><input type="file" id="archivo-csv" name="archivo" accept=".csv" class="sr-only" form="form-importar" required></p>
+          <div class="f f-formato">
+            <label for="formato">Formato del archivo</label>
+            <select id="formato" name="formato" form="form-importar"><option value="CSV">CSV</option></select>
+          </div>
+          <div class="formatos">
+            <span class="formato"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3 H7 a2 2 0 0 0 -2 2 v14 a2 2 0 0 0 2 2 h10 a2 2 0 0 0 2 -2 V8 Z"/><path d="M14 3 v5 h5"/></svg> CSV</span>
+            <span class="formato proximo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3 H7 a2 2 0 0 0 -2 2 v14 a2 2 0 0 0 2 2 h10 a2 2 0 0 0 2 -2 V8 Z"/><path d="M14 3 v5 h5"/></svg> Excel (.xlsx) <span class="badge-soon">Próximamente</span></span>
+            <span class="formato proximo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3 H7 a2 2 0 0 0 -2 2 v14 a2 2 0 0 0 2 2 h10 a2 2 0 0 0 2 -2 V8 Z"/><path d="M14 3 v5 h5"/></svg> JSON <span class="badge-soon">Próximamente</span></span>
+            <span class="formato proximo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3 H7 a2 2 0 0 0 -2 2 v14 a2 2 0 0 0 2 2 h10 a2 2 0 0 0 2 -2 V8 Z"/><path d="M14 3 v5 h5"/></svg> XML <span class="badge-soon">Próximamente</span></span>
+          </div>
+        </div>
+
+        <div style="margin-top:20px" id="archivo-cargado" hidden th:hidden="${archivo == null}">
+          <div class="archivo">
+            <span class="ft" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3 H7 a2 2 0 0 0 -2 2 v14 a2 2 0 0 0 2 2 h10 a2 2 0 0 0 2 -2 V8 Z"/><path d="M14 3 v5 h5"/></svg></span>
+            <span style="flex:1;min-width:0">
+              <b id="archivo-nombre" th:text="${archivo != null} ? ${archivo.nombre()} : ''">padron_donantes_utn.csv</b>
+              <span id="archivo-detalle" th:text="${archivo != null} ? ${totalDeFilas} + (${totalDeFilas} == 1 ? ' fila · ' : ' filas · ') + ${archivo.tamanio()} + ' · leído completo' : ''">15.230 filas · 2,4 MB · leído completo</span>
+              <span class="progreso"><i style="width:100%"></i></span>
+            </span>
+            <button type="submit" class="btn-sm bs-ghost" id="quitar-archivo" form="form-descartar">Quitar</button>
+          </div>
+        </div>
+
+        <div class="aviso">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8 h.01"/><path d="M11 12 h1 v4 h1"/></svg>
+          <p><b>Las columnas van en un orden fijo.</b> Tipo de persona, tipo de documento, documento, nombre o razón social, correo y teléfono, con una primera fila de encabezado. Al elegir el archivo vas a ver la vista previa antes de importar.</p>
+        </div>
+        <form id="form-importar" th:action="@{/admin/importar/previsualizar}" method="post" enctype="multipart/form-data">
+          <noscript><button type="submit" class="btn-sm bs-primary">Ver la vista previa</button></noscript>
+        </form>
+        <form id="form-descartar" th:action="@{/admin/importar/descartar}" method="post"></form>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-h">
+        <span class="n">2</span>
+        <div><h2>Asociar columnas</h2><p class="sub">Así lee DonaTrack cada columna del archivo. El orden es fijo por ahora.</p></div>
+        <div class="right"><span class="pill p-ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 L9 17 L4 12"/></svg> 6 de 6 asociadas</span></div>
+      </div>
+      <div class="box-b">
+        <div class="mapeo">
+          <div class="mapeo-fila">
+            <div class="mapeo-origen">TipoPersona<small th:text="'Ejemplo: ' + (${not #lists.isEmpty(filas ?: {})} ? ${filas[0].celda(0)} : 'HUMANA')">Ejemplo: HUMANA</small></div>
+            <div class="mapeo-flecha"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12 h13"/><path d="M13 6 l6 6 l-6 6"/></svg></div>
+            <div><label class="sr-only" for="map-TipoPersona">Campo de DonaTrack para TipoPersona</label><select id="map-TipoPersona" disabled><option selected>Tipo de persona</option><option>Tipo de documento</option><option>Documento</option><option>Nombre / Razón social</option><option>Correo electrónico</option><option>Teléfono</option><option>WhatsApp</option><option>Dirección</option><option>— No importar —</option></select></div>
+          </div>
+          <div class="mapeo-fila">
+            <div class="mapeo-origen">TipoDoc<small th:text="'Ejemplo: ' + (${not #lists.isEmpty(filas ?: {})} ? ${filas[0].celda(1)} : 'DNI')">Ejemplo: DNI</small></div>
+            <div class="mapeo-flecha"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12 h13"/><path d="M13 6 l6 6 l-6 6"/></svg></div>
+            <div><label class="sr-only" for="map-TipoDoc">Campo de DonaTrack para TipoDoc</label><select id="map-TipoDoc" disabled><option>Tipo de persona</option><option selected>Tipo de documento</option><option>Documento</option><option>Nombre / Razón social</option><option>Correo electrónico</option><option>Teléfono</option><option>WhatsApp</option><option>Dirección</option><option>— No importar —</option></select></div>
+          </div>
+          <div class="mapeo-fila">
+            <div class="mapeo-origen">Documento<small th:text="'Ejemplo: ' + (${not #lists.isEmpty(filas ?: {})} ? ${filas[0].celda(2)} : '12345678')">Ejemplo: 12345678</small></div>
+            <div class="mapeo-flecha"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12 h13"/><path d="M13 6 l6 6 l-6 6"/></svg></div>
+            <div><label class="sr-only" for="map-Documento">Campo de DonaTrack para Documento</label><select id="map-Documento" disabled><option>Tipo de persona</option><option>Tipo de documento</option><option selected>Documento</option><option>Nombre / Razón social</option><option>Correo electrónico</option><option>Teléfono</option><option>WhatsApp</option><option>Dirección</option><option>— No importar —</option></select></div>
+          </div>
+          <div class="mapeo-fila">
+            <div class="mapeo-origen">Nombre/Razón Social<small th:text="'Ejemplo: ' + (${not #lists.isEmpty(filas ?: {})} ? ${filas[0].celda(3)} : 'Juan Pérez')">Ejemplo: Juan Pérez</small></div>
+            <div class="mapeo-flecha"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12 h13"/><path d="M13 6 l6 6 l-6 6"/></svg></div>
+            <div><label class="sr-only" for="map-Nombre/Razón Social">Campo de DonaTrack para Nombre/Razón Social</label><select id="map-Nombre/Razón Social" disabled><option>Tipo de persona</option><option>Tipo de documento</option><option>Documento</option><option selected>Nombre / Razón social</option><option>Correo electrónico</option><option>Teléfono</option><option>WhatsApp</option><option>Dirección</option><option>— No importar —</option></select></div>
+          </div>
+          <div class="mapeo-fila">
+            <div class="mapeo-origen">Email<small th:text="'Ejemplo: ' + (${not #lists.isEmpty(filas ?: {})} ? ${filas[0].celda(4)} : 'juanperez@gmail.com')">Ejemplo: juanperez@gmail.com</small></div>
+            <div class="mapeo-flecha"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12 h13"/><path d="M13 6 l6 6 l-6 6"/></svg></div>
+            <div><label class="sr-only" for="map-Email">Campo de DonaTrack para Email</label><select id="map-Email" disabled><option>Tipo de persona</option><option>Tipo de documento</option><option>Documento</option><option>Nombre / Razón social</option><option selected>Correo electrónico</option><option>Teléfono</option><option>WhatsApp</option><option>Dirección</option><option>— No importar —</option></select></div>
+          </div>
+          <div class="mapeo-fila">
+            <div class="mapeo-origen">Teléfono<small th:text="'Ejemplo: ' + (${not #lists.isEmpty(filas ?: {})} ? ${filas[0].celda(5)} : '+54 11 5555-5555')">Ejemplo: +54 11 5555-5555</small></div>
+            <div class="mapeo-flecha"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12 h13"/><path d="M13 6 l6 6 l-6 6"/></svg></div>
+            <div><label class="sr-only" for="map-Teléfono">Campo de DonaTrack para Teléfono</label><select id="map-Teléfono" disabled><option>Tipo de persona</option><option>Tipo de documento</option><option>Documento</option><option>Nombre / Razón social</option><option>Correo electrónico</option><option selected>Teléfono</option><option>WhatsApp</option><option>Dirección</option><option>— No importar —</option></select></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-h">
+        <span class="n">3</span>
+        <div th:if="${archivo != null or importacion == null}"><h2>Previsualización</h2><p class="sub">Revisá antes de confirmar. Las filas con error no se importan.</p></div>
+        <div th:if="${archivo == null and importacion != null}"><h2 th:text="${importacion.enCurso()} ? 'Importación en curso' : 'Última importación'">Última importación</h2><p class="sub" th:text="${importacion.enCurso()} ? 'Se procesa en el servidor: podés cerrar esta página y volver cuando quieras.' : 'El resultado queda acá hasta la próxima importación.'">El resultado queda acá hasta la próxima importación.</p></div>
+      </div>
+      <div class="box-b">
+        <div class="en-curso" id="importacion-en-curso" th:if="${importacion != null and importacion.enCurso()}" th:attr="data-url=@{/admin/importar/avance}">
+          <div class="archivo">
+            <span class="ft" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3 H7 a2 2 0 0 0 -2 2 v14 a2 2 0 0 0 2 2 h10 a2 2 0 0 0 2 -2 V8 Z"/><path d="M14 3 v5 h5"/></svg></span>
+            <span style="flex:1;min-width:0">
+              <b th:text="'Importando ' + ${importacion.archivo()}">Importando padron_donantes_utn.csv</b>
+              <span id="avance-texto" th:text="${#numbers.formatInteger(importacion.filasProcesadas(), 1, 'POINT')} + ' de ' + ${#numbers.formatInteger(importacion.totalDeFilas(), 1, 'POINT')} + ' filas · ' + ${importacion.porcentaje()} + '%'">3.200 de 15.230 filas · 21%</span>
+              <span class="progreso" role="progressbar" aria-label="Avance de la importación" aria-valuemin="0" aria-valuemax="100" th:attr="aria-valuenow=${importacion.porcentaje()}"><i id="avance-barra" style="width:21%" th:style="'width:' + ${importacion.porcentaje()} + '%'"></i></span>
+            </span>
+          </div>
+          <noscript><p class="cuenta-filtro"><a th:href="@{/admin/importar}">Actualizar el avance</a></p></noscript>
+        </div>
+        <div class="resumen-import" th:if="${archivo != null}">
+          <div class="ri-ok"><b th:text="${#numbers.formatInteger(filasListas, 1, 'POINT')}">14.981</b><span th:text="${filasListas == 1} ? 'lista para importar' : 'listas para importar'">listas para importar</span></div>
+          <div class="ri-err"><b th:text="${#numbers.formatInteger(filasConError, 1, 'POINT')}">37</b><span>con errores — se omiten</span></div>
+        </div>
+        <div class="tabla-scroll" th:if="${archivo != null}">
+          <table class="tabla">
+            <thead><tr><th>Fila</th><th>Nombre / Razón social</th><th>Documento</th><th>Correo</th><th>Estado</th><th>Qué se hace</th></tr></thead>
+            <tbody>
+            <tr th:each="fila : ${filas}" th:classappend="${fila.tieneError()} ? 'con-error'">
+              <td class="id" th:text="${fila.numero()}">2</td>
+              <td th:text="${fila.nombre()}">Juan Pérez</td>
+              <td class="id" th:text="${fila.documento()}">DNI 12.345.678</td>
+              <td th:text="${fila.correo()}">juanperez@gmail.com</td>
+              <td><span class="pill" th:classappend="${fila.tieneError()} ? 'p-danger' : 'p-ok'" th:text="${fila.tieneError()} ? 'Error: ' + ${fila.error()} : 'Lista'">Lista</span></td>
+              <td th:text="${fila.tieneError()} ? 'Se omite' : 'Se importa'">Se importa</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="cuenta-filtro cuenta-de-tabla" th:if="${archivo != null and totalDeFilas > #lists.size(filas)}" th:text="'Se muestran las primeras ' + ${#lists.size(filas)} + ' de ' + ${#numbers.formatInteger(totalDeFilas, 1, 'POINT')} + ' filas.'">Se muestran las primeras 20 de 15.230 filas.</p>
+        <th:block th:if="${archivo == null and importacion != null and !importacion.enCurso()}">
+          <div class="resumen-import">
+            <div class="ri-ok"><b th:text="${#numbers.formatInteger(importacion.creados(), 1, 'POINT')}">14.981</b><span>creadas</span></div>
+            <div class="ri-warn"><b th:text="${#numbers.formatInteger(importacion.actualizados(), 1, 'POINT')}">212</b><span>ya existían — se actualizaron</span></div>
+            <div class="ri-err"><b th:text="${#numbers.formatInteger(importacion.errores(), 1, 'POINT')}">37</b><span>con errores — se omitieron</span></div>
+          </div>
+          <div class="tabla-scroll" th:if="${not #lists.isEmpty(filasConErrorImportadas)}">
+            <table class="tabla">
+              <thead><tr><th>Fila</th><th>Correo</th><th>Estado</th><th>Qué se hizo</th></tr></thead>
+              <tbody>
+              <tr class="con-error" th:each="fila : ${filasConErrorImportadas}">
+                <td class="id" th:text="${fila.fila()}">200004</td>
+                <td th:text="${fila.correo()}">juanperez@gmail</td>
+                <td><span class="pill p-danger" th:text="'Error: ' + ${fila.motivo()}">Error: correo inválido</span></td>
+                <td>Se omitió</td>
+              </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="cuenta-filtro cuenta-de-tabla" th:if="${importacion.errores() > #lists.size(filasConErrorImportadas)}"
+             th:text="'Se muestran las primeras ' + ${#lists.size(filasConErrorImportadas)} + ' de ' + ${#numbers.formatInteger(importacion.errores(), 1, 'POINT')} + ' filas con error.'">Se muestran las primeras 20 de 37 filas con error.</p>
+          <p class="cuenta-filtro cuenta-de-tabla" th:if="${not importacion.enCurso() and importacion.errores() > 0}">
+            <a class="btn-sm bs-ghost" id="bajar-errores-importados" th:href="@{/admin/importar/errores-de-la-importacion.csv}">Descargar filas con error</a>
+          </p>
+        </th:block>
+
+        <div class="aviso">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7 v5 l3 2"/></svg>
+          <p>A cada persona nueva se le crea su ficha de donante y le llega un correo para elegir su usuario y contraseña. Si el correo ya existe, se actualizan sus datos y solo se la invita si todavía no tiene cuenta.</p>
+        </div>
+      </div>
+      <div class="box-f">
+        <a class="btn-sm bs-ghost" id="bajar-errores" th:if="${archivo != null and filasConError > 0}" th:href="@{/admin/importar/errores.csv}">Descargar filas con error</a>
+        <button type="submit" class="btn-sm bs-coral" id="confirmar-import" form="form-confirmar" th:disabled="${archivo == null or filasListas == 0 or (importacion != null and importacion.enCurso())}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16 V4"/><path d="M7 9 L12 4 L17 9"/><path d="M4 17 v2 a2 2 0 0 0 2 2 h12 a2 2 0 0 0 2 -2 v-2"/></svg> <th:block th:text="${archivo != null} ? 'Importar ' + ${#numbers.formatInteger(filasListas, 1, 'POINT')} + (${filasListas} == 1 ? ' donante' : ' donantes') : 'Importar donantes'">Importar 15.193 donantes</th:block></button>
+        <form id="form-confirmar" th:action="@{/admin/importar}" method="post"></form>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/admin.js}"></script>
+</body>
+</html>

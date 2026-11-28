@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="modalPerfil(perfil, cerrarA)" class="modal-fondo" id="modal-perfil-publico" data-open="true" role="dialog" aria-modal="true" aria-labelledby="titulo-perfil" th:attr="data-cerrar-a=${cerrarA}">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-h">
+      <h2 id="titulo-perfil" th:text="${perfil.disponible()} ? ${perfil.nombre()} : 'Perfil de donante'">Beatriz Gómez</h2>
+      <a class="cerrar" th:href="${cerrarA}" aria-label="Cerrar"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></a>
+    </div>
+    <div class="modal-b">
+      <p class="vacio" th:unless="${perfil.disponible()}">Este perfil no está disponible.</p>
+      <th:block th:if="${perfil.disponible()}">
+        <div class="donante-celda">
+          <span class="av" aria-hidden="true" th:text="${perfil.iniciales()}">BG</span>
+          <span>
+            <span class="cat-donante" th:text="${perfil.categoria()}">Sostenedor</span>
+            <span class="dato-secundario" th:text="${perfil.misionesCumplidas() == 1} ? '1 misión cumplida' : ${perfil.misionesCumplidas()} + ' misiones cumplidas'">4 misiones cumplidas</span>
+          </span>
+        </div>
+        <ul class="filas-dato" th:if="${perfil.completo()}">
+          <li th:if="${perfil.donaDesde() != null}" th:text="${perfil.donaDesde()}">Dona desde marzo 2026</li>
+          <li th:text="${perfil.donaciones() == 1} ? '1 donación' : ${perfil.donaciones()} + ' donaciones'">9 donaciones</li>
+          <li th:text="${perfil.bienes()}">1.500 bienes</li>
+          <li th:if="${perfil.mejorPuesto() != null}" th:text="'Mejor puesto: ' + ${perfil.mejorPuesto()} + '°'">Mejor puesto: 2°</li>
+        </ul>
+        <h3>Insignias</h3>
+        <p class="vacio" th:if="${#lists.isEmpty(perfil.insignias())}">Todavía no muestra insignias.</p>
+        <div class="insignias" th:unless="${#lists.isEmpty(perfil.insignias())}">
+          <article class="insignia" th:each="i : ${perfil.insignias()}">
+            <span class="medalla" th:classappend="${i.tieneImagen()} ? 'con-imagen'" aria-hidden="true"><img th:if="${i.tieneImagen()}" th:src="${i.imagen()}" th:alt="${i.nombre()}" width="88" height="88"><svg th:unless="${i.tieneImagen()}" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 L9 17 L4 12"/></svg></span>
+            <b th:text="${i.nombre()}">Empuje</b>
+            <span th:if="${perfil.completo() and i.descripcion() != null}" th:text="${i.descripcion()}">Por una primera donación de volumen.</span>
+            <span th:if="${perfil.completo() and i.obtenidaEn() != null}" th:text="${i.desde()}">Desde abril 2026</span>
+          </article>
+        </div>
+        <p class="hint hint-al-pie" th:unless="${perfil.completo()}">¿Querés ver más? <a th:href="@{/registro}">Registrate</a> o <a th:href="@{/login}">ingresá</a>.</p>
+      </th:block>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# Build
+target/
+**/target/
+
+# Git
+.git
+.gitignore
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+
+# Logs
+*.log
+**/logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Fotos subidas en local al front-server y respaldos de las bases: no van en la imagen
+front-server/subidas/
+docker/datos-de-prueba/
+
+# Env / configs locales
+.env
+.env.*
+application-local.yml
+application-local.properties

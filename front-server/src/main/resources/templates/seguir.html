@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: cabeza('Seguimiento de una entrega — DonaTrack', 'Seguí en vivo una entrega de DonaTrack.', true, true)}"></head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido principal</a>
+
+<header th:replace="~{layout/base :: cabeceraPublica}"></header>
+
+<main id="contenido" class="pagina-publica">
+  <div class="wrap">
+    <div class="page-head">
+      <div><h1 th:text="${entrega.tituloDelSeguimiento()}">Seguimiento de la entrega</h1><p th:text="${entrega.bajadaDelSeguimiento()}">Dónde está el camión y a dónde va. Se actualiza cada vez que el camión informa su posición.</p></div>
+    </div>
+
+    <div class="seguimiento">
+      <div class="mapa-caja">
+        <div class="mapa">
+          <div id="mapa-real" class="mapa-real" role="region"
+               th:attr="data-puntos=${puntosDelMapa},aria-label=${etiquetaDelMapa},data-en-vivo=${entrega.estaEnCamino() or entrega.estado() == 'PENDIENTE'} ? @{/seguir/{token}/en-vivo(token=${entrega.tokenDeSeguimiento()})} : null"></div>
+        </div>
+        <div class="mapa-leyenda">
+          <div><span class="m m-destino" aria-hidden="true"></span> Destino</div>
+          <div th:if="${entrega.muestraElCamion()}"><span class="m m-camion" aria-hidden="true"></span> Camión, en su última posición informada</div>
+          <div class="mapa-actualizado" th:if="${entrega.estaEnCamino()}">Se actualiza solo · <span data-vivo="actualizado" th:text="${actualizado}">12:40:05</span></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="entregas">
+        <article class="entrega">
+          <div class="entrega-h">
+            <span class="bi ic-teal" style="width:32px;height:32px;border-radius:10px;display:grid;place-items:center" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 V7 a1 1 0 0 1 1 -1 h9 v11"/><path d="M13 9 h4 l4 4 v4 h-8"/><circle cx="7.5" cy="17.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/></svg></span>
+            <b th:text="${patente}">AE 123 CD</b><span class="pill" th:classappend="${entrega.claseDelChip()}" th:text="${entrega.estadoLegible()}">En traslado</span>
+          </div>
+          <dl>
+            <div><dt><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10 c0 6 -9 12 -9 12 s-9 -6 -9 -12 a9 9 0 0 1 18 0 Z"/><circle cx="12" cy="10" r="3"/></svg></dt><dd><th:block th:text="${entrega.verboDelDestino()}">Va a</th:block> <b th:text="${destino != null} ? ${destino.razonSocial()} : 'la entidad beneficiaria'">Comedor Los Girasoles</b></dd></div>
+            <div th:if="${destino != null}"><dt><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10 c0 6 -9 12 -9 12 s-9 -6 -9 -12 a9 9 0 0 1 18 0 Z"/><circle cx="12" cy="10" r="3"/></svg></dt><dd th:text="${destino.direccion()}">Av. Amancio Alcorta 2340, Parque Patricios</dd></div>
+            <div><dt><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8 L12 3 L21 8 L21 18 L12 22 L3 18 Z"/><path d="M3 8 L12 12 L21 8"/><path d="M12 12 L12 22"/></svg></dt><dd th:text="${entrega.cuantasDonaciones() == 1} ? '1 donación' : ${entrega.cuantasDonaciones()} + ' donaciones'">2 donaciones</dd></div>
+            <div th:if="${entrega.muestraElCamion()}"><dt><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7 v5 l3 2"/></svg></dt><dd data-vivo="reporte-entrega" th:text="${entrega.ultimoReporte()}">Actualizado hace 5 min</dd></div>
+          </dl>
+          <p class="eta" th:if="${entrega.muestraElCamion()}"><span th:text="${entrega.etiquetaDeLaUltimaPosicion()}">Última posición</span><b data-vivo="hora-entrega" th:text="${entrega.horaDelUltimoReporte()}">12:40</b></p>
+          <p class="eta" th:if="${entrega.estaEnCamino() and !entrega.muestraElCamion()}"><span>El camión todavía no informó su posición</span></p>
+          <p class="eta" th:unless="${entrega.estaEnCamino()}"><span th:text="${entrega.estadoLegible()}">Entregada</span><b th:text="${entrega.fechaDelEstadoCorta()}">10/10 a las 04:38</b></p>
+        </article>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer th:replace="~{layout/base :: pieMinimo}"></footer>
+
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/mapa.js}" defer></script>
+</body>
+</html>

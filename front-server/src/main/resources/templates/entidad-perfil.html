@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: cabeza('Perfil de la entidad — DonaTrack', 'Los datos de la entidad, quiénes la representan y lo que recibió.', true, true)}"></head>
+<body class="panel" data-perfil="entidad">
+<a class="skip" href="#contenido">Saltar al contenido principal</a>
+
+<header th:replace="~{layout/base :: cabeceraDelPanel}"></header>
+<div th:replace="~{layout/base :: avisoFlash}"></div>
+
+<div class="panel-layout">
+  <nav th:replace="~{layout/base :: ladoEntidad(null)}"></nav>
+
+  <main class="main-admin" id="contenido">
+    <nav class="crumbs" aria-label="Ruta">
+      <a th:href="@{/panel}">Panel principal</a>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6 l6 6 l-6 6"/></svg>Perfil de la entidad
+    </nav>
+    <div class="page-head">
+      <div><h1>Perfil de la entidad</h1><p>Los datos de la entidad, quiénes la representan y lo que recibió.</p></div>
+    </div>
+
+    <div class="perfil-cab">
+      <span class="av-g" aria-hidden="true"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20 a6.5 6.5 0 0 1 13 0"/><path d="M16 5.2 a3.2 3.2 0 0 1 0 5.6"/><path d="M18 14.5 a6.5 6.5 0 0 1 3.5 5.5"/></svg></span>
+      <div class="datos">
+        <h2><th:block th:text="${entidad.razonSocial()}">Comedor Los Girasoles</th:block> <span class="pill" th:classappend="${entidad.claseDelChip()}" th:text="${entidad.tipoLegible()}">Comedor</span></h2>
+        <div class="contacto">
+          <div><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10 c0 6 -9 12 -9 12 s-9 -6 -9 -12 a9 9 0 0 1 18 0 Z"/><circle cx="12" cy="10" r="3"/></svg> <th:block th:text="${entidad.direccion()}">Av. Amancio Alcorta 2340, Parque Patricios</th:block></div>
+        </div>
+        <div class="contacto" style="margin-top:8px">
+          <div><svg th:if="${entidad.medioEsCorreo()}" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7 L12 13 L20.5 7"/></svg><svg th:unless="${entidad.medioEsCorreo()}" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9 v3 a2 2 0 0 1 -2.2 2 A19.8 19.8 0 0 1 3.1 4.2 A2 2 0 0 1 5.1 2 h3 a2 2 0 0 1 2 1.7 c.1 1.1 .4 2.2 .7 3.2 a2 2 0 0 1 -.5 2.1 L8.9 10.5 a16 16 0 0 0 4.6 4.6 l1.5 -1.4 a2 2 0 0 1 2.1 -.5 c1 .4 2.1 .6 3.2 .7 a2 2 0 0 1 1.7 2 Z"/></svg> <th:block th:text="${entidad.medioDeContacto()} ?: '—'">+54 11 4300 0000</th:block> <span class="predet">Contacto de la entidad</span></div>
+        </div>
+      </div>
+      <button type="button" class="btn-sm bs-ghost" id="editar-datos" aria-controls="modal-perfil"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20 h9"/><path d="M16.5 3.5 a2.1 2.1 0 0 1 3 3 L7 19 l-4 1 l1 -4 Z"/></svg> Editar datos</button>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi">
+        <span class="ic ic-sky" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8 L12 3 L21 8 L21 18 L12 22 L3 18 Z"/><path d="M3 8 L12 12 L21 8"/><path d="M12 12 L12 22"/></svg></span>
+        <b th:text="${recibidas}">12</b><span>donaciones asignadas</span>
+      </div>
+      <div class="kpi">
+        <span class="ic ic-coral" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 L9 17 L4 12"/></svg></span>
+        <b th:text="${confirmadas}">7</b><span>recepciones confirmadas</span>
+      </div>
+      <div class="kpi">
+        <span class="ic ic-teal" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 V7 a1 1 0 0 1 1 -1 h9 v11"/><path d="M13 9 h4 l4 4 v4 h-8"/><circle cx="7.5" cy="17.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/></svg></span>
+        <b th:text="${enCamino}">1</b><span>en camino ahora</span>
+      </div>
+      <div class="kpi">
+        <span class="ic ic-gold" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5 v14"/><path d="M5 12 h14"/></svg></span>
+        <b th:text="${necesidadesPublicadas}">2</b><span>necesidades publicadas</span>
+      </div>
+    </div>
+
+    <div class="box" id="representantes">
+      <div class="box-h">
+        <div><h2>Quiénes la representan</h2><p class="sub">Los correos a los que llegan los avisos de la entidad.</p></div>
+      </div>
+      <div class="box-b lista-de-contactos">
+        <div class="contacto" th:each="correo : ${entidad.correosPersonasRepresentantes()}">
+          <div><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7 L12 13 L20.5 7"/></svg> <th:block th:text="${correo}">juanperez@gmail.com</th:block></div>
+          <form th:if="${#lists.size(entidad.correosPersonasRepresentantes()) > 1}" th:action="@{/entidad/perfil/representantes/quitar}" method="post">
+            <input type="hidden" name="correo" th:value="${correo}">
+            <button type="submit" class="btn-sm bs-ghost" th:attr="aria-label='Quitar ' + ${correo},data-confirmar=${correo} + ' va a dejar de recibir los avisos de la entidad. Lo podés volver a agregar cuando quieras.'">Quitar</button>
+          </form>
+          <span class="hint" th:unless="${#lists.size(entidad.correosPersonasRepresentantes()) > 1}">Es el único: agregá otro antes de quitarlo.</span>
+        </div>
+        <p class="vacio" th:if="${#lists.isEmpty(entidad.correosPersonasRepresentantes())}">Todavía no hay correos de representantes.</p>
+      </div>
+      <form th:action="@{/entidad/perfil/representantes}" method="post" novalidate>
+        <div class="box-b">
+          <div class="f"><label for="r-correo">Correo de quien la representa <span class="req">*</span></label>
+            <input id="r-correo" name="correo" type="email" autocomplete="email" placeholder="juanperez@gmail.com" required></div>
+        </div>
+        <div class="box-f">
+          <button type="submit" class="btn-sm bs-coral">Agregar representante</button>
+        </div>
+      </form>
+    </div>
+
+    <div th:replace="~{layout/base :: cuentaDeGoogle(${vinculoConGoogle})}"></div>
+
+    <div class="box">
+      <div class="box-h">
+        <div><h2>Ubicación</h2><p class="sub">Así aparece la entidad en el mapa público y así la encuentra el planificador de rutas.</p></div>
+      </div>
+      <div class="mapa-caja" th:if="${puntosDelMapa != null}">
+        <div class="mapa">
+          <div id="mapa-real" class="mapa-real" role="region"
+               th:attr="data-puntos=${puntosDelMapa},aria-label='Ubicación de ' + ${entidad.razonSocial()}"></div>
+        </div>
+        <div class="mapa-leyenda">
+          <div><span class="m m-lugar" aria-hidden="true"></span> La entidad</div>
+        </div>
+      </div>
+      <p class="vacio" th:if="${puntosDelMapa == null}">Todavía no pudimos ubicar la dirección en el mapa. Revisá que la calle y la altura estén bien escritas.</p>
+    </div>
+
+    <div class="modal-fondo" id="modal-perfil" data-open="false" role="dialog" aria-modal="true" aria-labelledby="titulo-perfil"
+         th:attr="data-open=${abrirModalPerfil}">
+      <div class="modal" style="max-width:640px">
+        <div class="modal-h">
+          <h2 id="titulo-perfil">Editar datos de la entidad</h2>
+          <button type="button" class="cerrar" data-cerrar-modal aria-label="Cerrar"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>
+        </div>
+        <form th:action="@{/entidad/perfil}" th:object="${perfilForm}" method="post" novalidate>
+        <div class="modal-b">
+          <p class="aviso aviso-error" th:if="${errorPerfil}" th:text="${errorPerfil}" role="alert"></p>
+          <div class="filtros">
+            <div class="f"><label for="p-razon">Razón social</label>
+              <input id="p-razon" type="text" disabled th:value="${entidad.razonSocial()}"></div>
+            <div class="f"><label for="p-tipo">Tipo de entidad</label>
+              <input id="p-tipo" type="text" disabled th:value="${entidad.tipoLegible()}"></div>
+            <div class="f"><label for="p-direccion">Calle y número <span class="req">*</span></label>
+              <input id="p-direccion" th:field="*{direccion}" th:errorclass="invalido" type="text" autocomplete="address-line1" placeholder="Av. Amancio Alcorta 2340">
+              <small class="f-error" th:if="${#fields.hasErrors('direccion')}" th:errors="*{direccion}">Revisá este dato</small></div>
+            <div class="f"><label for="p-depto">Piso o departamento <span class="opcional">(opcional)</span></label>
+              <input id="p-depto" th:field="*{departamento}" type="text" placeholder="PB"></div>
+            <div class="f"><label for="p-provincia">Provincia <span class="req">*</span></label>
+              <select id="p-provincia" th:field="*{provincia}" th:errorclass="invalido" autocomplete="address-level1" data-localidades="p-localidad" th:attr="data-url=@{/datos/localidades.json}">
+                <option value="">Elegí la provincia</option>
+                <option th:each="p : ${@ubicaciones.provincias()}" th:value="${p}" th:text="${p}">Ciudad Autónoma de Buenos Aires</option>
+              </select>
+              <small class="f-error" th:if="${#fields.hasErrors('provincia')}" th:errors="*{provincia}">Revisá este dato</small></div>
+            <div class="f"><label for="p-localidad">Localidad <span class="req">*</span></label>
+              <select id="p-localidad" th:field="*{localidad}" th:errorclass="invalido" autocomplete="address-level2">
+                <option value="">Elegí la localidad</option>
+                <option th:each="l : ${@ubicaciones.localidadesDe(perfilForm.provincia)}" th:value="${l}" th:text="${l}">Almagro</option>
+              </select>
+              <small class="f-error" th:if="${#fields.hasErrors('localidad')}" th:errors="*{localidad}">Revisá este dato</small></div>
+            <div class="f"><label for="p-cp">Código postal <span class="req">*</span></label>
+              <input id="p-cp" th:field="*{codigoPostal}" th:errorclass="invalido" type="text" autocomplete="postal-code" placeholder="C1283">
+              <small class="f-error" th:if="${#fields.hasErrors('codigoPostal')}" th:errors="*{codigoPostal}">Revisá este dato</small></div>
+          </div>
+          <div class="filtros" style="margin-top:18px">
+            <div class="f"><label for="p-tipo-medio">Avisarle por <span class="req">*</span></label>
+              <select id="p-tipo-medio" th:field="*{tipoMedioDeContacto}" th:errorclass="invalido">
+                <option value="">Elegí uno</option>
+                <option th:each="o : ${tiposDeMedio}" th:value="${o.codigo()}" th:text="${o.etiqueta()}">Correo</option>
+              </select>
+              <small class="f-error" th:if="${#fields.hasErrors('tipoMedioDeContacto')}" th:errors="*{tipoMedioDeContacto}">Revisá este dato</small></div>
+            <div class="f"><label for="p-medio">Contacto de la entidad <span class="req">*</span></label>
+              <input id="p-medio" th:field="*{medioDeContacto}" th:errorclass="invalido" type="text" placeholder="+54 11 4300 0000">
+              <small class="f-error" th:if="${#fields.hasErrors('medioDeContacto')}" th:errors="*{medioDeContacto}">Revisá este dato</small></div>
+          </div>
+          <p class="hint hint-al-pie">Si cambiás la dirección, la volvemos a ubicar en el mapa. Para cambiar la razón social o el tipo de entidad, escribinos a hola@donatrack.org.ar.</p>
+        </div>
+        <div class="modal-f">
+          <button type="button" class="btn-sm bs-ghost" data-cerrar-modal>Cancelar</button>
+          <button type="submit" class="btn-sm bs-coral" id="guardar-perfil">Guardar cambios</button>
+        </div>
+        </form>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/entidad.js}"></script>
+<script th:src="@{/js/notificaciones.js}"></script>
+<script th:src="@{/js/mapa.js}" defer></script>
+</body>
+</html>

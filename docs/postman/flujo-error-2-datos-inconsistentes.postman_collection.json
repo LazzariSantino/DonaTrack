@@ -1,0 +1,600 @@
+{
+  "info": {
+    "name": "DonaTrack — Flujo de Error 2: datos inconsistentes",
+    "description": "Todas las llamadas van al API Gateway (baseUrl). En la VM el gateway sólo escucha en 127.0.0.1:8086: abrí antes el túnel con `ssh -L 8086:localhost:8086 …` y dejá baseUrl en http://localhost:8086.\n\nAntes de correrla: completar adminContrasenia (la ADMIN_PASSWORD del .env de ese entorno). La entidad es la del Flujo 2 de los datos de demo (flujo2.entidad / demo-2026).\n\nOrden: 0 toma los conteos de partida y los ids que necesita; 1 y 2 mandan los datos inválidos y esperan 400 con el mensaje; 3 verifica que no se guardó nada (R3).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8086"
+    },
+    {
+      "key": "adminUsuario",
+      "value": "admin"
+    },
+    {
+      "key": "adminContrasenia",
+      "value": ""
+    },
+    {
+      "key": "entidadUsuario",
+      "value": "flujo2.entidad"
+    },
+    {
+      "key": "entidadContrasenia",
+      "value": "demo-2026"
+    },
+    {
+      "key": "tokenAdmin",
+      "value": ""
+    },
+    {
+      "key": "tokenEntidad",
+      "value": ""
+    },
+    {
+      "key": "entidadId",
+      "value": ""
+    },
+    {
+      "key": "donanteId",
+      "value": ""
+    },
+    {
+      "key": "subPerecedera",
+      "value": ""
+    },
+    {
+      "key": "subDurable",
+      "value": ""
+    },
+    {
+      "key": "fechaVencida",
+      "value": ""
+    },
+    {
+      "key": "donacionesAntes",
+      "value": ""
+    },
+    {
+      "key": "necesidadesAntes",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Preparación",
+      "item": [
+        {
+          "name": "Login del admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"tokenAdmin\", pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth-service/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth-service",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreDeUsuario\": \"{{adminUsuario}}\",\n  \"contrasenia\": \"{{adminContrasenia}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login de la entidad",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"tokenEntidad\", pm.response.json().accessToken);",
+                  "pm.collectionVariables.set(\"entidadId\", pm.response.json().personaIdActiva);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth-service/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth-service",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreDeUsuario\": \"{{entidadUsuario}}\",\n  \"contrasenia\": \"{{entidadContrasenia}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Un donante para la carga",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"donanteId\", pm.response.json().contenido[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/donaciones-service/donantes?size=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones-service",
+                "donantes"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Subcategorías (una perecedera y una durable)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 200\", () => pm.response.to.have.status(200));",
+                  "const subs = pm.response.json();",
+                  "pm.collectionVariables.set(\"subPerecedera\", subs.find(s => s.condicion === \"PERECEDERO\").id);",
+                  "pm.collectionVariables.set(\"subDurable\", subs.find(s => s.condicion === \"DURABLE\").id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/donaciones-service/subcategorias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones-service",
+                "subcategorias"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cuántas donaciones hay antes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"donacionesAntes\", pm.response.json().total);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/donaciones-service/donaciones/resumen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones-service",
+                "donaciones",
+                "resumen"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cuántas necesidades tiene la entidad antes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"necesidadesAntes\", pm.response.json().total);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEntidad}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/donaciones-service/necesidades/por-entidad/{{entidadId}}/resumen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones-service",
+                "necesidades",
+                "por-entidad",
+                "{{entidadId}}",
+                "resumen"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. El admin registra un alimento vencido → 400",
+      "item": [
+        {
+          "name": "Carga con un bien válido y un alimento vencido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ayer = new Date(Date.now() - 86400000);",
+                  "pm.collectionVariables.set(\"fechaVencida\", ayer.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 400\", () => pm.response.to.have.status(400));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"explica: vencimiento ya pasó\", () => pm.expect(r.message.toLowerCase()).to.include(\"vencimiento ya pasó\"));",
+                  "pm.test(\"marca el campo bienes[1].fechaVencimiento\", () => pm.expect(r.campo).to.eql(\"bienes[1].fechaVencimiento\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/donaciones-service/donaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones-service",
+                "donaciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"donanteId\": \"{{donanteId}}\",\n  \"descripcion\": \"Prueba del Flujo de Error 2\",\n  \"bienes\": [\n    {\n      \"descripcion\": \"Cuaderno tapa dura\",\n      \"subcategoriaId\": \"{{subDurable}}\",\n      \"cantidad\": 10,\n      \"unidad\": \"UNIDADES\",\n      \"estadoFisico\": \"NUEVO\"\n    },\n    {\n      \"descripcion\": \"Leche entera en polvo\",\n      \"subcategoriaId\": \"{{subPerecedera}}\",\n      \"cantidad\": 12,\n      \"unidad\": \"KILOGRAMOS\",\n      \"fechaVencimiento\": \"{{fechaVencida}}\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "El primer bien es válido: la carga es una sola transacción, así que tampoco se guarda."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. La entidad manda una necesidad inválida → 400",
+      "item": [
+        {
+          "name": "Necesidad con cantidad negativa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 400\", () => pm.response.to.have.status(400));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"explica: mayor a cero\", () => pm.expect(r.message.toLowerCase()).to.include(\"mayor a cero\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEntidad}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/donaciones-service/necesidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones-service",
+                "necesidades"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Sillas para el comedor\",\n  \"motivo\": \"Inundación\",\n  \"subcategoriaId\": \"{{subDurable}}\",\n  \"cantidadRequerida\": -5,\n  \"unidad\": \"UNIDADES\",\n  \"tipoNecesidad\": \"EXTRAORDINARIA\",\n  \"entidadBeneficiariaId\": \"{{entidadId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Necesidad con la descripción vacía",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 400\", () => pm.response.to.have.status(400));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"explica: descripción es obligatoria\", () => pm.expect(r.message.toLowerCase()).to.include(\"descripción es obligatoria\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEntidad}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/donaciones-service/necesidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones-service",
+                "necesidades"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"\",\n  \"motivo\": \"\",\n  \"subcategoriaId\": \"{{subDurable}}\",\n  \"cantidadRequerida\": 30,\n  \"unidad\": \"UNIDADES\",\n  \"tipoNecesidad\": \"EXTRAORDINARIA\",\n  \"entidadBeneficiariaId\": \"{{entidadId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Necesidad sin subcategoría",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 400\", () => pm.response.to.have.status(400));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"explica: subcategoría es obligatoria\", () => pm.expect(r.message.toLowerCase()).to.include(\"subcategoría es obligatoria\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEntidad}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/donaciones-service/necesidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones-service",
+                "necesidades"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Sillas para el comedor\",\n  \"motivo\": \"Inundación\",\n  \"subcategoriaId\": null,\n  \"cantidadRequerida\": 30,\n  \"unidad\": \"UNIDADES\",\n  \"tipoNecesidad\": \"EXTRAORDINARIA\",\n  \"entidadBeneficiariaId\": \"{{entidadId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. No se guardó nada",
+      "item": [
+        {
+          "name": "Las donaciones siguen siendo las mismas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"no se sumó ninguna donación\", () => pm.expect(pm.response.json().total).to.eql(Number(pm.collectionVariables.get(\"donacionesAntes\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/donaciones-service/donaciones/resumen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones-service",
+                "donaciones",
+                "resumen"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Las necesidades de la entidad siguen siendo las mismas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"no se sumó ninguna necesidad\", () => pm.expect(pm.response.json().total).to.eql(Number(pm.collectionVariables.get(\"necesidadesAntes\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEntidad}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/donaciones-service/necesidades/por-entidad/{{entidadId}}/resumen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones-service",
+                "necesidades",
+                "por-entidad",
+                "{{entidadId}}",
+                "resumen"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

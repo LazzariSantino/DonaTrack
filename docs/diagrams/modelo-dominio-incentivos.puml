@@ -1,0 +1,201 @@
+@startuml
+skinparam linetype ortho
+skinparam nodesep 100
+skinparam ranksep 100
+skinparam padding 5
+
+abstract class Persistente {
+    - id: Long
+}
+
+class Donante extends Persistente {
+    - idExterno: Long
+    - nombre: String
+    - categoriaActual: CategoriaDonante
+    - progresoMisionActual: ProgresoMision
+    - analiticas: List<AnaliticaMensual>
+    - misionesCompletadas: List<MisionCompletada>
+    - insignias: List<DonanteInsignia>
+
+    + analiticaDe(periodo: YearMonth): AnaliticaMensual
+    + analiticaActual(): AnaliticaMensual
+    + buscarAnalitica(periodo: YearMonth): Optional<AnaliticaMensual>
+    + obtenerProgresoActual(): int
+    + misionesACompletar(): List<Mision>
+    + cantidadTotalDonaciones(): int
+    + cantidadMisionesCompletadas(): int
+    + cantidadBienesDonadosHistoricos(): double
+    + cantidadTotalSubcategoriasDistintasDonadas(): int
+    + cantidadEntidadesBeneficiariasAyudadasHistorico(): int
+    + insigniasObtenidas(): List<Insignia>
+    + insigniasVisibles(): List<Insignia>
+    + agregarInsigniaObtenida(insignia: Insignia): void
+    + cambiarVisibilidadDeInsignia(insignia: Insignia, visible: boolean): void
+    + completarMisionActual(): MisionCompletada
+    + asignarNuevaMision(nuevaMision: Mision): void
+    + evaluarRachaPorPasoDelTiempo(): void
+    + registrarNuevaDonacion(nuevaCarga: CargaDonacion): void
+    + registrarDonacionEntregada(entidadBeneficiariaId: Long): void
+}
+
+class AnaliticaMensual extends Persistente {
+    - donante: Donante
+    - anioYMes: YearMonth
+    - misionesCompletadas: int
+    - donacionesDelMes: List<CargaDonacion>
+    - entidadesAyudadas: Set<Long>
+
+    + cantidadDonacionesEnElMes(): int
+    + cantidadEntidadesBeneficiariasAyudadasEnElMes(): int
+    + subcategoriasDonadasEnElMes(): Set<Long>
+    + bienesDonadosEnElMes(): List<BienDonado>
+    + cantidadSubcategoriasDistintasDonadas(): int
+    + cantidadBienesDonadosEnElMes(): double
+    + agregarCargaDonacion(nuevaCarga: CargaDonacion): void
+    + donacionEntregada(entidadBeneficiariaId: Long): void
+    + completarMision(): void
+}
+
+class CargaDonacion extends Persistente {
+    - idExterno: Long
+    - analiticaMensual: AnaliticaMensual
+    - descripcion: String
+    - bienes: List<BienDonado>
+    - fechaDeCarga: LocalDateTime
+
+    + cantidadDeBienes(): double
+    + cantidadCategoriasDonadas(): int
+    + agregarBienes(nuevosBienes: List<BienDonado>): void
+}
+
+class BienDonado extends Persistente {
+    - categoriaId: Long
+    - subcategoriaId: Long
+    - cantidad: double
+    - unidad: Unidad
+}
+
+enum Unidad <<enum>> {
+    KILOGRAMOS
+    GRAMOS
+    LITROS
+    UNIDADES
+}
+
+class CategoriaDonante extends Persistente {
+    - nombre: String
+    - proximaCategoria: CategoriaDonante
+    - misiones: List<Mision>
+
+    + misionesActivas(): List<Mision>
+    + primeraMision(): Optional<Mision>
+    + agregarMisiones(nuevasMisiones: Mision[]): void
+    + transicionarCategoria(donante: Donante, misionCumplida: Mision): void
+    + reanudarProgresion(donante: Donante): void
+    + misionesACompletar(misionActual: Mision): List<Mision>
+}
+
+class Mision extends Persistente {
+    - nombre: String
+    - descripcion: String
+    - objetivo: int
+    - estrategia: EstrategiaMision
+    - activa: boolean
+    - insignia: Insignia
+}
+
+class MisionCompletada extends Persistente {
+    - donante: Donante
+    - mision: Mision
+    - categoria: CategoriaDonante
+    - insignia: Insignia
+    - nombre: String
+    - descripcion: String
+    - objetivo: int
+    - fechaCompletada: LocalDateTime
+}
+
+class Insignia extends Persistente {
+    - nombre: String
+    - descripcion: String
+    - imagen: String
+    + editar(nombre: String, descripcion: String, imagen: String): void
+    + tieneImagen(): boolean
+}
+
+class DonanteInsignia extends Persistente {
+    - donante: Donante
+    - insignia: Insignia
+    - obtenidaEn: LocalDateTime
+    - visible: boolean
+}
+
+abstract class EstrategiaMision {
+   + registrarNuevaCargaDonacion(progreso: ProgresoMision, nuevaCarga: CargaDonacion): int
+   + registrarDonacionExitosa(progreso: ProgresoMision): int
+   + evaluarRachaPorPasoDelTiempo(progresoMision: ProgresoMision): void
+}
+
+class EstrategiaRacha extends EstrategiaMision
+class EstrategiaCompletitud extends EstrategiaMision
+class EstrategiaHabilDonador extends EstrategiaMision
+class EstrategiaDonacionExitosa extends EstrategiaMision
+
+class ProgresoMision extends Persistente {
+    - donante: Donante
+    - mision: Mision
+    - progresoActual: int
+    - fechaInicio: LocalDateTime
+    - fechaUltimaActualizacion: LocalDateTime
+
+    + calcularProgresoRestante(): int
+    + registrarNuevaCargaDonacion(nuevaCarga: CargaDonacion): void
+    + registrarDonacionExitosa(): void
+    + reiniciarProgreso(): void
+    + evaluarRachaPorPasoDelTiempo(): void
+    + estaCompletada(): boolean
+}
+
+class RankingMensual extends Persistente {
+    - periodo: YearMonth
+    - generadoEn: LocalDateTime
+    - posiciones: List<PosicionRanking>
+
+    + obtenerTop3(): List<PosicionRanking>
+    + agregarPosicion(posicion: PosicionRanking): void
+    + getPosicionByDonanteId(donanteId: Long): int
+}
+
+class PosicionRanking extends Persistente {
+    - donante: Donante
+    - puesto: int
+    - nombreDonante: String
+    - misionesCompletadas: int
+    - donaciones: int
+    - bienesAportados: double
+}
+
+Donante --> "1" CategoriaDonante
+Donante --> "0..1" ProgresoMision
+Donante --> "*" AnaliticaMensual
+Donante --> "*" MisionCompletada
+Donante --> "*" DonanteInsignia
+
+AnaliticaMensual --> "*" CargaDonacion
+CargaDonacion *--> "*" BienDonado
+BienDonado --> Unidad
+
+CategoriaDonante --> "0..1" CategoriaDonante : proxima
+CategoriaDonante --> "*" Mision : {ordenadas}
+
+ProgresoMision --> "1" Mision
+MisionCompletada --> "1" Mision
+MisionCompletada --> "1" CategoriaDonante
+Mision *--> "1" EstrategiaMision
+Mision --> "1" Insignia : {cada insignia en una sola misión}
+MisionCompletada --> "1" Insignia : la que otorgó
+DonanteInsignia --> "1" Insignia
+
+RankingMensual *--> "*" PosicionRanking
+PosicionRanking --> "1" Donante
+@enduml

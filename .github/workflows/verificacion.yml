@@ -1,0 +1,28 @@
+name: Verificación de los PR
+
+on:
+  pull_request:
+    branches: [entrega6, main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'e2e/**'
+
+concurrency:
+  group: verificacion-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: mvn verify (JDK 21)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: temurin
+          cache: maven
+      - name: Compilar y correr los tests
+        run: mvn -B verify

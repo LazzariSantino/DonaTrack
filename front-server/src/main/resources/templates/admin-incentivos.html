@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: cabeza('Misiones y categorías — DonaTrack', 'Categorías de donante, sus misiones y las insignias que otorgan.', true, false)}"></head>
+<body class="admin" data-perfil="admin">
+<a class="skip" href="#contenido">Saltar al contenido principal</a>
+
+<header th:replace="~{layout/base :: cabeceraDelPanel}"></header>
+<div th:replace="~{layout/base :: avisoFlash}"></div>
+
+<div class="admin-layout">
+  <nav th:replace="~{layout/base :: ladoAdmin('incentivos')}"></nav>
+
+  <main class="main-admin" id="contenido">
+    <nav class="crumbs" aria-label="Ruta">
+      <a th:href="@{/panel}">Panel de control</a>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6 l6 6 l-6 6"/></svg>Misiones y categorías
+    </nav>
+    <div class="page-head">
+      <div>
+        <h1>Misiones y categorías</h1>
+        <p>Cada donante empieza en la primera categoría y avanza de a una misión. Al completar todas las de su categoría, pasa a la siguiente.</p>
+      </div>
+      <a class="btn-sm bs-coral" id="alta-categoria" th:href="@{/admin/incentivos(categoria='nueva')}" th:if="${!sinServicio}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5 v14"/><path d="M5 12 h14"/></svg> Nueva categoría</a>
+    </div>
+
+    <p class="aviso aviso-error" th:if="${sinServicio}" role="alert">No pudimos traer las misiones: el servicio de incentivos no está disponible en este momento.</p>
+    <p class="vacio" th:if="${!sinServicio and #lists.isEmpty(catalogo)}">Todavía no hay categorías. Creá la primera para que los donantes empiecen a sumar misiones.</p>
+
+    <div class="box categoria-catalogo" th:each="c : ${catalogo}" th:id="'categoria-' + ${c.id()}">
+      <div class="box-h">
+        <span class="n" th:text="${c.orden()}">1</span>
+        <div><h2 th:text="${c.nombre()}">Colaborador</h2>
+          <p class="sub" th:text="${c.activas() == 1} ? '1 misión activa' : ${c.activas()} + ' misiones activas'">4 misiones activas</p></div>
+        <div class="right">
+          <a class="btn-sm bs-ghost" th:href="@{/admin/incentivos(categoria=${c.id()})}">Renombrar</a>
+          <a class="btn-sm bs-primary" th:href="@{/admin/incentivos(nuevaMisionEn=${c.id()})}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5 v14"/><path d="M5 12 h14"/></svg> Agregar misión</a>
+        </div>
+      </div>
+      <div class="tabla-scroll">
+        <table class="tabla">
+          <thead><tr><th>Orden</th><th>Misión</th><th>Tipo</th><th>Objetivo</th><th>Insignia</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody>
+            <tr th:each="m, it : ${c.misiones()}" th:classappend="${!m.activa()} ? 'retirada'">
+              <td class="id" th:text="${it.count}">1</td>
+              <td><b th:text="${m.nombre()}">Manos a la Obra</b><br><span class="hint" th:text="${m.descripcion()}">Registrá una donación de más de 20 bienes.</span></td>
+              <td th:text="${m.tipo() != null} ? ${m.tipo().nombre} : ${m.estrategia()}">Hábil donador</td>
+              <td th:text="${m.objetivoEnPalabras()}">20 bienes en una sola donación</td>
+              <td><b th:text="${m.insignia()}">Empuje</b></td>
+              <td><span class="pill" th:classappend="${m.activa()} ? 'p-ok' : 'p-mute'" th:text="${m.activa()} ? 'Activa' : 'Retirada'">Activa</span></td>
+              <td>
+                <div class="accion-en-linea">
+                  <a class="btn-sm bs-ghost" th:href="@{/admin/incentivos(mision=${m.id()})}">Editar</a>
+                  <form th:action="@{/admin/incentivos/misiones/{id}/vigencia(id=${m.id()})}" method="post">
+                    <input type="hidden" name="activa" th:value="${!m.activa()}">
+                    <input type="hidden" name="nombre" th:value="${m.nombre()}">
+                    <button type="submit" class="btn-sm bs-ghost" th:text="${m.activa()} ? 'Retirar' : 'Reactivar'">Retirar</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(c.misiones())}"><td colspan="7">Esta categoría todavía no tiene misiones. Quien llegue acá queda sin misión en curso hasta que agregues una.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <p class="hint hint-al-pie" th:if="${!#lists.isEmpty(catalogo)}">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8 h.01"/><path d="M11 12 h1 v4 h1"/></svg>
+      Las misiones no se borran: se retiran, para que quienes ya las completaron conserven su insignia. Quien tenía en curso una misión retirada pasa a la siguiente.
+    </p>
+
+    <div class="modal-fondo" id="modal-categoria" data-open="true" role="dialog" aria-modal="true" aria-labelledby="titulo-categoria" th:if="${modalCategoria}" th:attr="data-cerrar-a=@{/admin/incentivos}">
+      <div class="modal" style="max-width:520px">
+        <div class="modal-h">
+          <h2 id="titulo-categoria" th:text="${categoriaEnEdicion != null} ? 'Renombrar ' + ${categoriaEnEdicion.nombre()} : 'Nueva categoría'">Nueva categoría</h2>
+          <a class="cerrar" th:href="@{/admin/incentivos}" aria-label="Cerrar"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></a>
+        </div>
+        <form th:action="${categoriaEnEdicion != null} ? @{/admin/incentivos/categorias/{id}(id=${categoriaEnEdicion.id()})} : @{/admin/incentivos/categorias}" th:object="${categoriaForm}" method="post" id="form-categoria" novalidate>
+        <div class="modal-b">
+          <p class="aviso aviso-error" th:if="${error}" th:text="${error}" role="alert"></p>
+          <div class="f"><label for="cat-nombre">Nombre <span class="req">*</span></label>
+            <input id="cat-nombre" th:field="*{nombre}" th:errorclass="invalido" type="text" maxlength="255" placeholder="Leyenda" required>
+            <small class="f-error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}">Revisá este dato</small></div>
+          <div class="f" th:if="${categoriaEnEdicion == null}"><label for="cat-posicion">Dónde va</label>
+            <select id="cat-posicion" th:field="*{posicion}">
+              <option value="1">Al principio</option>
+              <option th:each="c, it : ${catalogo}" th:value="${it.count + 1}" th:text="'Después de ' + ${c.nombre()} + (${it.last} ? ' (al final)' : '')">Después de Colaborador</option>
+            </select></div>
+          <p class="hint hint-al-pie" th:if="${categoriaEnEdicion == null}">Se llega a la categoría nueva al completar todas las misiones de la anterior; quien ya está más adelante sigue con lo suyo. Si no va al final, mientras no tenga misiones quien llegue a ella queda sin misión en curso.</p>
+        </div>
+        <div class="modal-f">
+          <a class="btn-sm bs-ghost" th:href="@{/admin/incentivos}">Cancelar</a>
+          <button type="submit" class="btn-sm bs-coral" id="guardar-categoria">Guardar categoría</button>
+        </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal-fondo" id="modal-mision" data-open="true" role="dialog" aria-modal="true" aria-labelledby="titulo-mision" th:if="${modalMision}" th:attr="data-cerrar-a=@{/admin/incentivos}">
+      <div class="modal" style="max-width:660px">
+        <div class="modal-h">
+          <h2 id="titulo-mision" th:text="${misionEnEdicion != null} ? 'Editar ' + ${misionEnEdicion.nombre()} : 'Nueva misión en ' + ${categoriaDeLaMision.nombre()}">Nueva misión en Colaborador</h2>
+          <a class="cerrar" th:href="@{/admin/incentivos}" aria-label="Cerrar"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></a>
+        </div>
+        <form th:action="${misionEnEdicion != null} ? @{/admin/incentivos/misiones/{id}(id=${misionEnEdicion.id()})} : @{/admin/incentivos/categorias/{id}/misiones(id=${categoriaDeLaMision.id()})}" th:object="${misionForm}" method="post" id="form-mision" novalidate>
+        <div class="modal-b">
+          <p class="aviso aviso-error" th:if="${error}" th:text="${error}" role="alert"></p>
+          <div class="filtros">
+            <div class="f full"><label for="m-nombre">Nombre de la misión <span class="req">*</span></label>
+              <input id="m-nombre" th:field="*{nombre}" th:errorclass="invalido" type="text" maxlength="255" placeholder="Entregas en serie" required>
+              <small class="f-error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}">Revisá este dato</small></div>
+            <div class="f full"><label for="m-descripcion">Qué tiene que hacer el donante <span class="req">*</span></label>
+              <input id="m-descripcion" th:field="*{descripcion}" th:errorclass="invalido" type="text" maxlength="255" placeholder="Lográ 10 donaciones recibidas por una entidad beneficiaria." required>
+              <small class="f-error" th:if="${#fields.hasErrors('descripcion')}" th:errors="*{descripcion}">Revisá este dato</small></div>
+            <div class="f"><label for="m-tipo">Tipo <span class="req">*</span></label>
+              <th:block th:if="${misionEnEdicion == null}">
+              <select id="m-tipo" th:field="*{estrategia}" th:errorclass="invalido" required>
+                <option value="">Elegí un tipo</option>
+                <option th:each="t : ${tipos}" th:value="${t.name()}" th:text="${t.nombre} + ' (' + ${t.unidad} + ')'">Racha (meses seguidos donando)</option>
+              </select>
+              </th:block>
+              <th:block th:if="${misionEnEdicion != null}">
+              <input type="hidden" th:field="*{estrategia}">
+              <input id="m-tipo" type="text" th:value="${misionForm.estrategia != null} ? ${misionForm.estrategia.nombre} : ''" disabled>
+              <small class="hint">El tipo no se cambia: para medir otra cosa, retirá esta misión y creá una nueva.</small>
+              </th:block>
+              <small class="f-error" th:if="${#fields.hasErrors('estrategia')}" th:errors="*{estrategia}">Revisá este dato</small></div>
+            <div class="f"><label for="m-objetivo">Objetivo <span class="req">*</span></label>
+              <input id="m-objetivo" th:field="*{objetivo}" th:errorclass="invalido" type="number" min="1" step="1" placeholder="10" required>
+              <small class="f-error" th:if="${#fields.hasErrors('objetivo')}" th:errors="*{objetivo}">Revisá este dato</small></div>
+            <div class="f full"><label for="m-insignia">Insignia que otorga <span class="req">*</span></label>
+              <select id="m-insignia" th:field="*{insigniaId}" th:errorclass="invalido" required th:if="${!#lists.isEmpty(insigniasElegibles)}">
+                <option value="">Elegí una insignia</option>
+                <option th:each="i : ${insigniasElegibles}" th:value="${i.id()}" th:text="${i.nombre()}">Serie</option>
+              </select>
+              <p class="hint" th:if="${#lists.isEmpty(insigniasElegibles)}">No hay insignias con imagen disponibles. <a th:href="@{/admin/incentivos/insignias(nueva='')}">Cargá una en Insignias</a>.</p>
+              <small class="hint">Solo aparecen las insignias que tienen imagen y que no otorga otra misión.</small>
+              <small class="f-error" th:if="${#fields.hasErrors('insigniaId')}" th:errors="*{insigniaId}">Revisá este dato</small></div>
+            <div class="f full" th:if="${misionEnEdicion == null}"><label for="m-posicion">Dónde va</label>
+              <select id="m-posicion" th:field="*{posicion}">
+                <option value="1">Al principio</option>
+                <option th:each="m, it : ${categoriaDeLaMision.misiones()}" th:value="${it.count + 1}" th:text="'Después de ' + ${m.nombre()} + (${m.activa()} ? '' : ' (retirada)') + (${it.last} ? ' (al final)' : '')">Después de Primeros Pasos</option>
+              </select></div>
+          </div>
+          <p class="hint hint-al-pie" th:if="${misionEnEdicion == null}">Las misiones se hacen en orden. Quien ya está en una misión posterior sigue con la suya; quien está antes hace la nueva cuando le toque. Si alguien ya había terminado todas las de la categoría, la retoma con su próxima donación.</p>
+          <p class="hint hint-al-pie" th:if="${misionEnEdicion != null}">Si bajás el objetivo, quien ya lo alcanzó completa la misión con su próxima donación.</p>
+        </div>
+        <div class="modal-f">
+          <a class="btn-sm bs-ghost" th:href="@{/admin/incentivos}">Cancelar</a>
+          <button type="submit" class="btn-sm bs-coral" id="guardar-mision">Guardar misión</button>
+        </div>
+        </form>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/admin.js}"></script>
+</body>
+</html>

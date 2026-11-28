@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: cabeza('Donaciones asignadas — DonaTrack', 'Seguí el estado de cada donación destinada a tu entidad.', true, false)}"></head>
+<body class="panel" data-perfil="entidad">
+<a class="skip" href="#contenido">Saltar al contenido principal</a>
+
+<header th:replace="~{layout/base :: cabeceraDelPanel}"></header>
+<div th:replace="~{layout/base :: avisoFlash}"></div>
+
+<div class="panel-layout">
+  <nav th:replace="~{layout/base :: ladoEntidad('donaciones')}"></nav>
+
+  <main class="main-admin" id="contenido">
+    <nav class="crumbs" aria-label="Ruta">
+      <a th:href="@{/panel}">Panel principal</a>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6 l6 6 l-6 6"/></svg>Donaciones asignadas
+    </nav>
+    <div class="page-head">
+      <div><h1>Donaciones asignadas</h1><p>Seguí el estado de cada donación destinada a tu entidad.</p></div>
+      
+    </div>
+
+    <div class="box">
+      <div class="box-b">
+        <div class="buscador">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20 l-4.2 -4.2"/></svg>
+          <label class="sr-only" for="buscar-asig">Buscar donación asignada</label>
+          <input id="buscar-asig" name="buscar" form="form-filtros-asig" th:value="${buscar}" type="search" placeholder="Buscar por ID de donación o donante…" autocomplete="off">
+        </div>
+          <form class="filtros" id="form-filtros-asig" th:action="@{/entidad/donaciones}" method="get">
+            <div class="f"><label for="fa-estado">Estado</label>
+              <select id="fa-estado" name="estado" onchange="this.form.submit()">
+                <option value="" th:selected="${filtros.estado() == null}">Todos</option>
+                <option th:each="codigo : ${estados}" th:value="${codigo}"
+                        th:selected="${filtros.esElEstado(codigo)}"
+                        th:text="${etiquetasDeEstado.get(codigo)}">En traslado</option>
+              </select></div>
+            <div class="f"><label for="fa-categoria">Categoría</label>
+              <select id="fa-categoria" name="categoria" onchange="this.form.submit()">
+                <option value="" th:selected="${!filtros.tieneCategorias()}">Todas</option>
+                <option th:each="cat : ${categorias}" th:value="${cat.nombre()}"
+                        th:selected="${filtros.tieneCategoria(cat.nombre())}"
+                        th:text="${cat.nombre()}">Alimentos</option>
+              </select></div>
+          </form>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-h">
+        <div><h2>Donaciones asignadas a mi entidad</h2><p class="sub">Las recepciones se confirman por entrega, desde <a th:href="@{/entidad/seguimiento}">Seguimiento</a>.</p></div>
+        <div class="right"><a class="pill p-warn" id="esperan-conf" th:href="@{/entidad/seguimiento}" th:if="${esperanConfirmacion > 0}" th:text="${esperanConfirmacion} + ' en camino'">2 en camino</a></div>
+      </div>
+      <p class="cuenta-filtro cuenta-de-tabla" id="cuenta-asig" role="status" th:text="${paginador.total()} + (${paginador.total()} == 1 ? ' donación asignada' : ' donaciones asignadas')">5 donaciones asignadas</p>
+      <p class="vacio" id="sin-asig" th:if="${#lists.isEmpty(donaciones)}">Ninguna donación coincide con estos filtros.<br>Probá quitando alguno.</p>
+      <div class="tabla-scroll" id="tabla-asig" th:unless="${#lists.isEmpty(donaciones)}">
+        <table class="tabla">
+          <thead><tr><th>ID</th><th>Bien</th><th>Donante</th><th>Cantidad</th><th>Asignación realizada</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+            <tbody id="tbody-asig">
+              <th:block th:each="donacion : ${donaciones}" th:with="historial=${historiales.get(donacion.donacionId())}">
+              <tr>
+                <td class="id" th:text="${donacion.codigo()}">DON-1244</td>
+                <td><span class="bien"><span class="bi ic-sky" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8 L12 3 L21 8 L21 18 L12 22 L3 18 Z"/><path d="M3 8 L12 12 L21 8"/></svg></span>
+                  <span><b class="dato-destacado" th:text="${donacion.subcategoria()} ?: '—'">Fideos secos</b><br><span style="font-size:13px;color:var(--ink-3)" th:text="${donacion.bienDonado()}">120 packs de fideos secos</span></span></span></td>
+                <td th:text="${donacion.donante()} ?: '—'">Juan Pérez</td>
+                <td class="num" th:text="${#numbers.formatDecimal(donacion.cantidadTotal(), 1, 0)} + ' ' + ${donacion.unidad()}">120 pk</td>
+                <td class="num" th:text="${historial.fechaDeAsignacion()}">24/08/2026</td>
+                <td><span class="pill" th:classappend="${donacion.claseDelChip()}" th:text="${donacion.estadoLegible()}">En traslado</span></td>
+                <td>
+                  <button type="button" class="ver-detalle-fila" aria-expanded="false"
+                          th:aria-controls="'historial-' + ${donacion.donacionId()}"
+                          style="font-family:var(--fd);font-weight:700;font-size:13.5px;color:var(--coral-deep)">Ver detalle</button>
+                </td>
+              </tr>
+              <tr class="detalle-fila" hidden th:id="'historial-' + ${donacion.donacionId()}">
+                <td colspan="7">
+                  <div class="detalle-asig">
+                    <dl>
+                      <th:block th:each="paso : ${historial.pasos()}">
+                        <dt th:text="${paso.estadoLegible()}">En depósito</dt>
+                        <dd><time th:datetime="${paso.fecha()}" th:text="${paso.fechaLegible()}">12/08/2026 10:30</time><th:block th:if="${paso.quienLoHizo() != null}"> · <span th:text="${paso.quienLoHizo()}">Administración</span></th:block><th:block th:if="${paso.tieneMotivo()}"> · <span th:text="${paso.motivo()}">La entidad estaba cerrada</span></th:block></dd>
+                      </th:block>
+                      <th:block th:if="${donacion.proximoPasoParaLaEntidad() != null}">
+                        <dt>Próximo paso</dt>
+                        <dd th:text="${donacion.proximoPasoParaLaEntidad()}">El depósito la va a cargar en la ruta de un camión.</dd>
+                      </th:block>
+                    </dl>
+                    <p class="hint" th:if="${historial.estaVacio()}">No pudimos traer el historial de esta donación. Probá de nuevo en unos minutos.</p>
+                  </div>
+                </td>
+              </tr>
+              </th:block>
+            </tbody>
+        </table>
+      </div>
+      <nav th:replace="~{layout/base :: paginador(${paginador})}"></nav>
+    </div>
+
+  </main>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/entidad.js}"></script>
+<script th:src="@{/js/notificaciones.js}"></script>
+</body>
+</html>

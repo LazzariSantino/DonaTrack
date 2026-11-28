@@ -1,0 +1,53 @@
+# Fuentes de datos de Grafana, basadas en infra/grafana de la PoC de la cátedra. Están
+# conectadas entre sí: de un punto de un gráfico se salta a su traza (exemplars), de una traza
+# a sus logs y de un log a su traza.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    uid: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      httpMethod: POST
+      exemplarTraceIdDestinations:
+        - name: trace_id
+          datasourceUid: tempo
+
+  - name: Tempo
+    type: tempo
+    uid: tempo
+    access: proxy
+    url: http://tempo:3200
+    editable: false
+    jsonData:
+      httpMethod: GET
+      # De una traza a los logs de ese servicio que tienen el mismo traceId.
+      tracesToLogsV2:
+        datasourceUid: loki
+        filterByTraceID: true
+        spanStartTimeShift: '-1m'
+        spanEndTimeShift: '1m'
+        tags:
+          - key: service.name
+            value: application
+      nodeGraph:
+        enabled: true
+
+  - name: Loki
+    type: loki
+    uid: loki
+    access: proxy
+    url: http://loki:3100
+    editable: false
+    jsonData:
+      # Los logs llegan en JSON (JsonLayout de loki4j) y el traceId viaja en mdc_traceId:
+      # se vuelve un enlace a Tempo.
+      derivedFields:
+        - datasourceUid: tempo
+          matcherRegex: '"mdc_traceId":"([0-9a-f]{32})"'
+          name: TraceID
+          url: '$${__value.raw}'
